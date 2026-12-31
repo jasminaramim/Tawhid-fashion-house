@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Noto Serif Bengali", Georgia, serif;
+  --font-sans: "Hind Siliguri", system-ui, sans-serif;
+  --color-burgundy: #1E050D;
+  --color-burgundy-deep: #120207;
+  --color-emerald-royal: #07291F;
+  --color-gold: #C9A25E;
+  --color-gold-light: #E4C993;
+  --color-silk: #FAF7F2;
+  --color-silk-muted: #F2ECE1;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #FAF7F2;
+    color: #1D1215;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Gentle luxury gold shimmer for hero crest frame & buttons */
+@keyframes softShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.gold-shimmer-line {
+  background: linear-gradient(90deg, transparent, rgba(228, 201, 147, 0.75), transparent);
+  background-size: 200% 100%;
+  animation: softShimmer 5.5s ease-in-out infinite;
+}
+
+/* Custom refined scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #F2ECE1;
+}
+::-webkit-scrollbar-thumb {
+  background: #C9A25E;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #A98241;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gold-shimmer-line {
+    animation: none;
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Tawhid Fashion House",
+  "description": "তাওহীদ ফ্যাশন হাউজ — পিওর কটন থ্রি-পিস, পাঞ্জাবি, শাড়ি, শার্ট, টি-শার্ট ও কসমেটিক্সের প্রিমিয়াম বাংলা ই-কমার্স স্টোরফ্রন্ট। গাইবান্ধা, রংপুর, বাংলাদেশ।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
