@@ -39,37 +39,57 @@ const PORT = Number(process.env.PORT) || 3000;
 
 let dbStatus: 'connecting' | 'connected' | 'missing_uri' | 'error' = 'connecting';
 let dbErrorMessage = '';
+let connectPromise: Promise<void> | null = null;
+let seededOnce = false;
 
-async function connectMongoDB() {
+export async function connectMongoDB() {
+  if (mongoose.connection.readyState === 1) {
+    dbStatus = 'connected';
+    dbErrorMessage = '';
+    return;
+  }
   const uri = process.env.MONGODB_URI?.trim();
   if (!uri) {
     dbStatus = 'missing_uri';
-    dbErrorMessage = 'MONGODB_URI is not configured in Settings -> Secrets.';
+    dbErrorMessage = 'MONGODB_URI is not configured in Environment Variables.';
     console.warn('[DB]', dbErrorMessage);
     return;
   }
 
-  try {
-    if (uri.startsWith('mongodb+srv://')) {
-      try {
-        dns.setServers(['8.8.8.8', '1.1.1.1']);
-      } catch {
-        // ignore if DNS override is unsupported
-      }
-    }
-    await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 8000,
-    });
-    dbStatus = 'connected';
-    dbErrorMessage = '';
-    console.log('[DB] Connected to MongoDB successfully.');
-    const seedResult = await seedDatabaseIfEmpty(false);
-    console.log('[DB] Initial seed check:', seedResult);
-  } catch (err) {
-    dbStatus = 'error';
-    dbErrorMessage = err instanceof Error ? err.message : 'Unable to connect to MongoDB.';
-    console.error('[DB] MongoDB connection error:', dbErrorMessage);
+  if (connectPromise) {
+    return connectPromise;
   }
+
+  connectPromise = (async () => {
+    try {
+      if (!process.env.VERCEL && uri.startsWith('mongodb+srv://')) {
+        try {
+          dns.setServers(['8.8.8.8', '1.1.1.1']);
+        } catch {
+          // ignore if DNS override is unsupported
+        }
+      }
+      await mongoose.connect(uri, {
+        serverSelectionTimeoutMS: 8000,
+      });
+      dbStatus = 'connected';
+      dbErrorMessage = '';
+      console.log('[DB] Connected to MongoDB successfully.');
+      if (!seededOnce) {
+        seededOnce = true;
+        const seedResult = await seedDatabaseIfEmpty(false);
+        console.log('[DB] Initial seed check:', seedResult);
+      }
+    } catch (err) {
+      dbStatus = 'error';
+      dbErrorMessage = err instanceof Error ? err.message : 'Unable to connect to MongoDB.';
+      console.error('[DB] MongoDB connection error:', dbErrorMessage);
+    } finally {
+      connectPromise = null;
+    }
+  })();
+
+  return connectPromise;
 }
 
 function asString(v: unknown, fallback = ''): string {
@@ -113,17 +133,27 @@ function requireDb(_req: Request, res: Response): boolean {
   return true;
 }
 
-async function startServer() {
-  await connectMongoDB();
-
+export function createApp() {
   const app = express();
   app.use(express.json({ limit: '35mb' }));
 
-  const uploadsDir = path.join(__dirname, 'public', 'uploads');
-  if (!fs.existsSync(uploadsDir)) {
-    fs.mkdirSync(uploadsDir, { recursive: true });
+  const uploadsDir = process.env.VERCEL
+    ? path.join('/tmp', 'tawhid-uploads')
+    : path.join(__dirname, 'public', 'uploads');
+  try {
+    if (!fs.existsSync(uploadsDir)) {
+      fs.mkdirSync(uploadsDir, { recursive: true });
+    }
+  } catch (err) {
+    console.warn('[Uploads] Could not create uploads dir:', err);
   }
   app.use('/uploads', express.static(uploadsDir));
+
+  // Ensure MongoDB connection on every API call (critical for Vercel serverless cold starts)
+  app.use('/api', async (_req, _res, next) => {
+    await connectMongoDB();
+    next();
+  });
 
   // Health & DB status
   app.get('/api/health', (_req, res) => {
@@ -185,6 +215,10 @@ async function startServer() {
       const safeBase =
         filename.replace(/\.[^/.]+$/, '').toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 24) ||
         'avatar';
+      if (process.env.VERCEL) {
+        res.status(201).json({ url: `data:${mimeType};base64,${rawBase64}` });
+        return;
+      }
       const savedName = `cust-${Date.now()}-${safeBase}.${ext}`;
       fs.writeFileSync(path.join(uploadsDir, savedName), buffer);
       res.status(201).json({ url: `/uploads/${savedName}` });
@@ -784,6 +818,10 @@ async function startServer() {
         .toLowerCase()
         .replace(/[^a-z0-9_-]/g, '-')
         .slice(0, 40) || 'upload';
+      if (process.env.VERCEL && !isVideo) {
+        res.status(201).json({ url: `data:${mimeType};base64,${rawBase64}` });
+        return;
+      }
       const savedName = `${Date.now()}-${safeBase}.${ext}`;
       const fullPath = path.join(uploadsDir, savedName);
       fs.writeFileSync(fullPath, buffer);
@@ -826,6 +864,10 @@ async function startServer() {
         .toLowerCase()
         .replace(/[^a-z0-9_-]/g, '-')
         .slice(0, 32) || 'proof';
+      if (process.env.VERCEL) {
+        res.status(201).json({ url: `data:${mimeType};base64,${rawBase64}` });
+        return;
+      }
       const savedName = `proof-${Date.now()}-${safeBase}.${ext}`;
       const fullPath = path.join(uploadsDir, savedName);
       fs.writeFileSync(fullPath, buffer);
@@ -1283,6 +1325,16 @@ async function startServer() {
     res.json({ ok: true });
   });
 
+  return app;
+}
+
+const app = createApp();
+
+export default app;
+
+async function startServer() {
+  await connectMongoDB();
+
   // ───────── VITE MIDDLEWARE (DEV) / STATIC DIST (PROD) ─────────
   const isProd = process.env.NODE_ENV === 'production' && fs.existsSync(path.join(__dirname, 'dist', 'index.html'));
 
@@ -1305,7 +1357,9 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Fatal server error:', err);
-  process.exit(1);
-});
+if (!process.env.VERCEL) {
+  startServer().catch((err) => {
+    console.error('Fatal server error:', err);
+    process.exit(1);
+  });
+}

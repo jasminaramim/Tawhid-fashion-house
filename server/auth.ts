@@ -108,6 +108,7 @@ export function sanitizeUrl(url: string): string {
   const trimmed = url.trim();
   if (!trimmed) return '';
   if (trimmed.startsWith('/')) return trimmed;
+  if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(trimmed)) return trimmed;
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return trimmed;
