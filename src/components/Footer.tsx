@@ -1,4 +1,4 @@
-import { ExternalLink, Mail, MapPin, Phone } from 'lucide-react';
+import { ExternalLink, Facebook, Mail, MapPin, Phone } from 'lucide-react';
 import { safeExternalUrl } from '../data/storeData';
 import { useStore } from '../context/StoreContext';
 
@@ -47,6 +47,17 @@ export function Footer({ onNavigateSection }: FooterProps) {
             <p className="mt-4 text-xs text-[#B5A184] tabular-nums">
               {company.followers} followers · {company.following} following · Messenger: {company.messengerName}
             </p>
+            <div className="mt-4">
+              <a
+                href="https://www.facebook.com/profile.php?id=61594821873977"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#1877F2]/15 hover:bg-[#1877F2] border border-[#1877F2]/40 text-[#E4C993] hover:text-white text-xs font-semibold transition-colors"
+              >
+                <Facebook className="w-4 h-4" />
+                <span>Facebook পেজে ভিজিট করুন</span>
+              </a>
+            </div>
           </div>
 
           {/* Quick Links */}
