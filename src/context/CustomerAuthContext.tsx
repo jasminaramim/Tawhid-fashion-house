@@ -18,12 +18,21 @@ interface RegisterPayload {
   password: string;
 }
 
+interface UpdateProfilePayload {
+  fullName: string;
+  phone: string;
+  email?: string;
+  address: string;
+  photoUrl?: string;
+}
+
 interface CustomerAuthContextValue {
   customer: CustomerProfile | null;
   token: string | null;
   loading: boolean;
   login: (identifier: string, password: string) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
+  updateProfile: (payload: UpdateProfilePayload) => Promise<void>;
   logout: () => void;
 }
 
@@ -127,12 +136,37 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const updateProfile = useCallback(
+    async (payload: UpdateProfilePayload) => {
+      if (!token) throw new Error('লগইন করা প্রয়োজন।');
+      setLoading(true);
+      try {
+        const res = await fetch('/api/customers/me', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'প্রোফাইল আপডেট করা যায়নি।');
+        persist(token, data.customer);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [token]
+  );
+
   const logout = useCallback(() => {
     persist(null, null);
   }, []);
 
   return (
-    <CustomerAuthContext.Provider value={{ customer, token, loading, login, register, logout }}>
+    <CustomerAuthContext.Provider
+      value={{ customer, token, loading, login, register, updateProfile, logout }}
+    >
       {children}
     </CustomerAuthContext.Provider>
   );

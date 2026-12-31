@@ -7,7 +7,9 @@ import {
   Lock,
   LogOut,
   MessageCircle,
+  Printer,
   ShieldCheck,
+  ShoppingBag,
   Upload,
   User,
 } from 'lucide-react';
@@ -28,6 +30,7 @@ interface CheckoutPageProps {
   onClearCart: () => void;
   onBackToCart: () => void;
   onBackHome: () => void;
+  onOpenAccount?: () => void;
 }
 
 interface OrderReceipt {
@@ -36,10 +39,21 @@ interface OrderReceipt {
   phone: string;
   address: string;
   zoneLabel: string;
+  subtotal: number;
+  deliveryCharge: number;
   total: number;
   itemsCount: number;
   paymentMethod: string;
   paymentTrxId?: string;
+  createdAt: string;
+  items: Array<{
+    code?: string;
+    nameBn: string;
+    size: string;
+    color?: string;
+    price: number;
+    quantity: number;
+  }>;
   summaryText: string;
 }
 
@@ -57,6 +71,7 @@ export function CheckoutPage({
   onClearCart,
   onBackToCart,
   onBackHome,
+  onOpenAccount,
 }: CheckoutPageProps) {
   const { company } = useStore();
   const { customer, token: customerToken, logout: customerLogout } = useCustomerAuth();
@@ -198,6 +213,8 @@ export function CheckoutPage({
           paymentScreenshotUrl: paymentMethod !== 'cod' ? paymentScreenshotUrl : '',
           items: items.map((i) => ({
             productId: i.product.id,
+            code: i.product.code,
+            nameBn: i.product.nameBn,
             size: i.size,
             color: i.color || '',
             quantity: i.quantity,
@@ -232,10 +249,14 @@ export function CheckoutPage({
         phone: data.phone,
         address: fullAddress,
         zoneLabel: data.zoneLabel,
+        subtotal: data.subtotal ?? subtotal,
+        deliveryCharge: data.deliveryCharge ?? deliveryCharge,
         total: data.total,
         itemsCount: data.itemsCount ?? totalCount,
         paymentMethod: data.paymentMethod || 'cod',
         paymentTrxId: data.paymentTrxId || '',
+        createdAt: new Date().toLocaleString('bn-BD'),
+        items: Array.isArray(data.items) ? data.items : [],
         summaryText,
       });
       onClearCart();
@@ -251,77 +272,137 @@ export function CheckoutPage({
     return (
       <div className="pt-24 pb-20 bg-[#FAF7F2] min-h-screen px-4">
         <motion.div
-          initial={{ opacity: 0, scale: 0.96, y: 12 }}
+          initial={{ opacity: 0, scale: 0.97, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          className="max-w-xl mx-auto bg-white rounded-2xl border border-[#C9A25E]/40 shadow-lg p-8 sm:p-10 text-center space-y-6"
+          className="max-w-2xl mx-auto bg-white rounded-2xl border border-[#C9A25E]/40 shadow-xl overflow-hidden"
         >
-          <CheckCircle2 className="w-16 h-16 text-[#0A4D38] mx-auto" strokeWidth={1.6} />
-          <div>
-            <p className="text-xs text-[#8F6B32] mb-1">অর্ডার কনফার্মেশন</p>
-            <h1 className="font-display text-3xl font-bold text-[#1D1215] tabular-nums">
-              #{receipt.orderId}
+          {/* Thank You Header */}
+          <div className="bg-gradient-to-br from-[#1C040C] via-[#2B0712] to-[#160309] p-6 sm:p-8 text-center text-[#F8EBCE] border-b border-[#C9A25E]/30">
+            <CheckCircle2 className="w-14 h-14 text-[#E4C993] mx-auto mb-3" strokeWidth={1.6} />
+            <p className="text-xs tracking-wide text-[#E4C993] mb-1">
+              ধন্যবাদ! আপনার অর্ডারটি সফলভাবে সম্পন্ন হয়েছে
+            </p>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#FFF9EE]">
+              ইনভয়েস ও বিলিং তথ্য
             </h1>
-            <p className="text-sm sm:text-base text-[#4C3A30] mt-2">
-              ধন্যবাদ <span className="font-semibold">{receipt.customerName}</span>! আপনার অর্ডারটি সফলভাবে গৃহীত হয়েছে। দ্রুতই আমাদের মডারেটর আপনার সাথে যোগাযোগ করবেন।
+            <p className="text-sm text-[#DECDB2] mt-1 tabular-nums">
+              অর্ডার আইডি: <strong className="text-white">#{receipt.orderId}</strong> · {receipt.createdAt}
             </p>
           </div>
 
-          <div className="bg-[#FAF7F2] rounded-xl border border-[#EAE0D0] p-5 text-left text-sm space-y-2.5">
-            <div className="flex justify-between">
-              <span className="text-[#6E5C4E]">মোবাইল নম্বর</span>
-              <span className="font-semibold tabular-nums">{receipt.phone}</span>
+          <div className="p-6 sm:p-8 space-y-6">
+            {/* Customer Billing Info */}
+            <div className="grid sm:grid-cols-2 gap-4 bg-[#FAF7F2] rounded-xl border border-[#EAE0D0] p-4 text-sm">
+              <div className="space-y-1">
+                <p className="text-[11px] font-bold text-[#8F6B32]">কাস্টমারের তথ্য</p>
+                <p className="font-bold text-[#1D1215]">{receipt.customerName}</p>
+                <p className="text-xs text-[#5A483C] tabular-nums">{receipt.phone}</p>
+                <p className="text-xs text-[#5A483C]">{receipt.address}</p>
+              </div>
+              <div className="space-y-1 sm:text-right">
+                <p className="text-[11px] font-bold text-[#8F6B32]">পেমেন্ট ও ডেলিভারি</p>
+                <p className="font-semibold text-[#1D1215]">
+                  {PAYMENT_LABELS[(receipt.paymentMethod as PaymentMethod) || 'cod']}
+                </p>
+                {receipt.paymentTrxId && (
+                  <p className="text-xs text-[#0A4D38] font-semibold tabular-nums">
+                    TrxID: {receipt.paymentTrxId}
+                  </p>
+                )}
+                <p className="text-xs text-[#5A483C]">{receipt.zoneLabel}</p>
+              </div>
             </div>
-            <div className="flex justify-between gap-4">
-              <span className="text-[#6E5C4E] shrink-0">ঠিকানা</span>
-              <span className="font-medium text-right">{receipt.address}</span>
+
+            {/* Itemized Billing Table */}
+            <div className="rounded-xl border border-[#E5DAC8] overflow-hidden">
+              <table className="w-full text-xs sm:text-sm">
+                <thead className="bg-[#EFE8DC] text-[#3B2A22]">
+                  <tr>
+                    <th className="p-3 text-left">পণ্য</th>
+                    <th className="p-3 text-center">পরিমাণ</th>
+                    <th className="p-3 text-right">মোট</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F0E8DA]">
+                  {receipt.items.map((item, idx) => (
+                    <tr key={idx}>
+                      <td className="p-3">
+                        <p className="font-semibold text-[#1D1215]">{item.nameBn}</p>
+                        <p className="text-[11px] text-[#7D6A5B]">
+                          {[item.code, item.color, item.size].filter(Boolean).join(' · ')}
+                        </p>
+                      </td>
+                      <td className="p-3 text-center tabular-nums">{toBanglaNumber(item.quantity)}</td>
+                      <td className="p-3 text-right font-bold tabular-nums">
+                        {formatBDT(item.price * item.quantity)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-            <div className="flex justify-between">
-              <span className="text-[#6E5C4E]">ডেলিভারি এলাকা</span>
-              <span className="font-medium">{receipt.zoneLabel}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[#6E5C4E]">মোট পণ্য</span>
-              <span className="font-medium tabular-nums">{toBanglaNumber(receipt.itemsCount)}টি</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[#6E5C4E]">পেমেন্ট মাধ্যম</span>
-              <span className="font-semibold">
-                {PAYMENT_LABELS[(receipt.paymentMethod as PaymentMethod) || 'cod']}
-              </span>
-            </div>
-            {receipt.paymentTrxId && (
-              <div className="flex justify-between">
-                <span className="text-[#6E5C4E]">Transaction ID</span>
-                <span className="font-semibold text-[#0A4D38] tabular-nums">
-                  {receipt.paymentTrxId} (যাচাই অপেক্ষমাণ)
+
+            {/* Totals */}
+            <div className="space-y-2 text-sm bg-[#FAF7F2] rounded-xl p-4 border border-[#EAE0D0]">
+              <div className="flex justify-between text-[#5A483C]">
+                <span>উপমোট</span>
+                <span className="tabular-nums font-medium">{formatBDT(receipt.subtotal)}</span>
+              </div>
+              <div className="flex justify-between text-[#5A483C]">
+                <span>ডেলিভারি চার্জ</span>
+                <span className="tabular-nums font-medium text-[#0A4D38]">
+                  {receipt.deliveryCharge === 0 ? 'ফ্রি' : formatBDT(receipt.deliveryCharge)}
                 </span>
               </div>
-            )}
-            <div className="flex justify-between pt-3 border-t border-[#E5DAC8] text-base font-bold text-[#2B0712]">
-              <span>মোট প্রদেয়</span>
-              <span className="tabular-nums">{formatBDT(receipt.total)}</span>
+              <div className="flex justify-between pt-2.5 border-t border-[#E5DAC8] text-base font-bold text-[#2B0712]">
+                <span>সর্বমোট বিল</span>
+                <span className="tabular-nums text-lg">{formatBDT(receipt.total)}</span>
+              </div>
             </div>
-          </div>
 
-          <div className="flex flex-col sm:flex-row gap-3">
-            {company && (
-              <a
-                href={buildWhatsAppLink(company.whatsappModerator, receipt.summaryText)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1 py-3 px-5 rounded-xl bg-[#07291F] hover:bg-[#0D4232] text-[#F3E2BE] font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
+            <p className="text-xs text-center text-[#6E5C4E]">
+              অর্ডার করার <strong>৩ ঘণ্টার মধ্যে</strong> আপনি আপনার ড্যাশবোর্ড থেকে অর্ডার বাতিল বা ট্র্যাক করতে পারবেন।
+            </p>
+
+            {/* Actions */}
+            <div className="grid sm:grid-cols-2 gap-3 print:hidden">
+              {onOpenAccount && (
+                <button
+                  type="button"
+                  onClick={onOpenAccount}
+                  className="py-3 px-5 rounded-xl bg-[#2B0712] hover:bg-[#470E20] text-[#F8EBCE] font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <ShoppingBag className="w-4 h-4" />
+                  <span>আমার ড্যাশবোর্ড ও ট্র্যাকিং</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="py-3 px-5 rounded-xl border border-[#C9A25E] text-[#2B0712] hover:bg-[#FAF3E6] font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
               >
-                <MessageCircle className="w-4 h-4" />
-                <span>WhatsApp-এ রসিদ পাঠান</span>
-              </a>
-            )}
-            <button
-              type="button"
-              onClick={onBackHome}
-              className="py-3 px-6 rounded-xl border border-[#D4C6AF] text-[#2B1B1D] hover:bg-[#EFE8DC] font-semibold text-sm transition-colors cursor-pointer"
-            >
-              হোমে ফিরুন
-            </button>
+                <Printer className="w-4 h-4" />
+                <span>বিল প্রিন্ট করুন</span>
+              </button>
+              {company && (
+                <a
+                  href={buildWhatsAppLink(company.whatsappModerator, receipt.summaryText)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-3 px-5 rounded-xl bg-[#07291F] hover:bg-[#0D4232] text-[#F3E2BE] font-semibold text-sm flex items-center justify-center gap-2"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>WhatsApp-এ রসিদ পাঠান</span>
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={onBackHome}
+                className="py-3 px-5 rounded-xl border border-[#D4C6AF] text-[#2B1B1D] hover:bg-[#EFE8DC] font-semibold text-sm cursor-pointer"
+              >
+                হোমে ফিরুন
+              </button>
+            </div>
           </div>
         </motion.div>
       </div>

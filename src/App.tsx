@@ -23,6 +23,7 @@ import { CategoryPage } from './components/CategoryPage';
 import { ProductDetailsPage } from './components/ProductDetailsPage';
 import { CartPage } from './components/CartPage';
 import { CheckoutPage } from './components/CheckoutPage';
+import { CustomerDashboard } from './components/CustomerDashboard';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 
 const CART_STORAGE_KEY = 'tawhid_fashion_cart_v1';
@@ -34,6 +35,7 @@ type PageRoute =
   | { view: 'product'; productId: string }
   | { view: 'cart' }
   | { view: 'checkout' }
+  | { view: 'account' }
   | { view: 'admin' };
 
 function isAdminLocation(): boolean {
@@ -67,6 +69,7 @@ function parseRouteFromLocation(
   }
   if (hash === '#/cart') return { view: 'cart' };
   if (hash === '#/checkout') return { view: 'checkout' };
+  if (hash === '#/account') return { view: 'account' };
   return { view: 'home' };
 }
 
@@ -79,6 +82,7 @@ function getPageLoaderLabel(r: PageRoute, categories: CategoryItem[]): string {
   if (r.view === 'product') return 'পণ্যের বিস্তারিত লোড হচ্ছে...';
   if (r.view === 'cart') return 'আপনার শপিং ব্যাগ লোড হচ্ছে...';
   if (r.view === 'checkout') return 'চেকআউট পেজ লোড হচ্ছে...';
+  if (r.view === 'account') return 'আপনার ড্যাশবোর্ড লোড হচ্ছে...';
   return 'বিশ্বাসে নেই কোনো ছাড় · পিওর কটনে প্রিমিয়াম উপহার';
 }
 
@@ -207,6 +211,9 @@ export default function App() {
         window.scrollTo({ top: 0 });
       } else if (nextRoute.view === 'checkout') {
         window.location.hash = '#/checkout';
+        window.scrollTo({ top: 0 });
+      } else if (nextRoute.view === 'account') {
+        window.location.hash = '#/account';
         window.scrollTo({ top: 0 });
       }
     },
@@ -402,6 +409,7 @@ export default function App() {
           <Navbar
             cartCount={cartCount}
             onOpenCart={() => navigate({ view: 'cart' })}
+            onOpenAccount={() => navigate({ view: 'account' })}
             onNavigateSection={handleNavigateSection}
             onOpenCategoryPage={(key) => navigate({ view: 'category', categoryKey: key })}
             onOpenProduct={(product) => navigate({ view: 'product', productId: product.id })}
@@ -499,7 +507,12 @@ export default function App() {
                 onClearCart={handleClearCart}
                 onBackToCart={() => navigate({ view: 'cart' })}
                 onBackHome={() => navigate({ view: 'home' })}
+                onOpenAccount={() => navigate({ view: 'account' })}
               />
+            )}
+
+            {route.view === 'account' && (
+              <CustomerDashboard onBackHome={() => navigate({ view: 'home' })} />
             )}
           </main>
 

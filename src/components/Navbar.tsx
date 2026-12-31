@@ -6,6 +6,7 @@ import {
   MessageCircle,
   Play,
   ShoppingBag,
+  User,
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -17,6 +18,7 @@ import {
   toBanglaNumber,
 } from '../data/storeData';
 import { useStore } from '../context/StoreContext';
+import { useCustomerAuth } from '../context/CustomerAuthContext';
 import { SafeImage } from './SafeImage';
 
 type MegaKey = 'categories' | 'women' | 'men' | null;
@@ -24,6 +26,7 @@ type MegaKey = 'categories' | 'women' | 'men' | null;
 interface NavbarProps {
   cartCount: number;
   onOpenCart: () => void;
+  onOpenAccount?: () => void;
   onNavigateSection: (sectionId: string) => void;
   onOpenCategoryPage: (key: Exclude<CategoryKey, 'all'>) => void;
   onOpenProduct: (product: Product) => void;
@@ -32,11 +35,13 @@ interface NavbarProps {
 export function Navbar({
   cartCount,
   onOpenCart,
+  onOpenAccount,
   onNavigateSection,
   onOpenCategoryPage,
   onOpenProduct,
 }: NavbarProps) {
   const { company, categories, products } = useStore();
+  const { customer } = useCustomerAuth();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeMega, setActiveMega] = useState<MegaKey>(null);
@@ -214,6 +219,31 @@ export function Navbar({
 
         {/* Zone 3: Bag Button + Mobile Toggle */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {onOpenAccount && (
+            <button
+              type="button"
+              onClick={() => {
+                setActiveMega(null);
+                onOpenAccount();
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg border border-[#C9A25E]/40 hover:bg-white/10 text-[#F3E2BE] text-xs sm:text-sm font-medium transition-colors cursor-pointer shrink-0"
+              aria-label="আমার অ্যাকাউন্ট"
+            >
+              {customer?.photoUrl ? (
+                <img
+                  src={customer.photoUrl}
+                  alt={customer.fullName}
+                  className="w-5 h-5 rounded-full object-cover border border-[#C9A25E]"
+                />
+              ) : (
+                <User className="w-4 h-4 text-[#E4C993]" />
+              )}
+              <span className="hidden sm:inline max-w-[90px] truncate">
+                {customer ? customer.fullName.split(' ')[0] : 'লগইন'}
+              </span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => {

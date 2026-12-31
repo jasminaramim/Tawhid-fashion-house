@@ -351,6 +351,131 @@ export function createApp() {
     });
   });
 
+  // Update logged-in customer profile
+  app.put('/api/customers/me', requireCustomer, async (req: CustomerAuthenticatedRequest, res) => {
+    if (!requireDb(req, res)) return;
+    try {
+      const fullName = asString(req.body?.fullName);
+      const phone = asString(req.body?.phone).replace(/[^\d+]/g, '');
+      const email = asString(req.body?.email).toLowerCase();
+      const address = asString(req.body?.address);
+      const photoUrl = sanitizeUrl(asString(req.body?.photoUrl));
+
+      if (!fullName || !phone || !address) {
+        res.status(400).json({ error: 'নাম, ফোন নম্বর এবং ঠিকানা আবশ্যক।' });
+        return;
+      }
+
+      const duplicate = await CustomerModel.findOne({
+        phone,
+        _id: { $ne: req.customer!.customerId },
+      }).lean();
+      if (duplicate) {
+        res.status(409).json({ error: 'এই ফোন নম্বরটি অন্য একটি অ্যাকাউন্টে ব্যবহৃত হচ্ছে।' });
+        return;
+      }
+
+      const updated = await CustomerModel.findByIdAndUpdate(
+        req.customer!.customerId,
+        { $set: { fullName, phone, email, address, photoUrl } },
+        { new: true }
+      )
+        .select('-passwordHash -passwordSalt')
+        .lean();
+
+      if (!updated) {
+        res.status(404).json({ error: 'Customer not found.' });
+        return;
+      }
+
+      res.json({
+        customer: {
+          id: String(updated._id),
+          fullName: updated.fullName,
+          phone: updated.phone,
+          email: updated.email,
+          address: updated.address,
+          photoUrl: updated.photoUrl,
+        },
+      });
+    } catch (err) {
+      console.error('Customer profile update error:', err);
+      res.status(500).json({ error: 'প্রোফাইল আপডেট করা যায়নি।' });
+    }
+  });
+
+  // Get logged-in customer's own orders
+  app.get('/api/customers/orders', requireCustomer, async (req: CustomerAuthenticatedRequest, res) => {
+    if (!requireDb(req, res)) return;
+    try {
+      const docs = await OrderModel.find({
+        $or: [
+          { customerId: req.customer!.customerId },
+          { phone: req.customer!.phone },
+        ],
+      })
+        .sort({ createdAt: -1 })
+        .lean();
+      res.json(docs.map((o) => ({ ...o, id: String(o._id) })));
+    } catch (err) {
+      console.error('Customer orders fetch error:', err);
+      res.status(500).json({ error: 'অর্ডার তালিকা লোড করা যায়নি।' });
+    }
+  });
+
+  // Cancel customer's order (allowed ONLY within 3 hours of placing!)
+  app.post('/api/customers/orders/:id/cancel', requireCustomer, async (req: CustomerAuthenticatedRequest, res) => {
+    if (!requireDb(req, res)) return;
+    try {
+      const { id } = req.params;
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        res.status(400).json({ error: 'Invalid order ID.' });
+        return;
+      }
+      const order = await OrderModel.findById(id).lean();
+      if (!order) {
+        res.status(404).json({ error: 'অর্ডারটি পাওয়া যায়নি।' });
+        return;
+      }
+      const isOwner =
+        order.customerId === req.customer!.customerId || order.phone === req.customer!.phone;
+      if (!isOwner) {
+        res.status(403).json({ error: 'এই অর্ডার বাতিল করার অনুমতি নেই।' });
+        return;
+      }
+      if (order.status === 'cancelled') {
+        res.status(400).json({ error: 'এই অর্ডারটি আগেই বাতিল করা হয়েছে।' });
+        return;
+      }
+      if (order.status === 'delivered' || order.status === 'shipped') {
+        res.status(400).json({
+          error: 'দুঃখিত, অর্ডারটি ইতিমধ্যে পাঠানো/ডেলিভারি হয়ে গেছে তাই বাতিল করা যাবে না।',
+        });
+        return;
+      }
+
+      const createdMs = order.createdAt ? new Date(order.createdAt).getTime() : 0;
+      const THREE_HOURS_MS = 3 * 60 * 60 * 1000;
+      if (Date.now() - createdMs > THREE_HOURS_MS) {
+        res.status(400).json({
+          error:
+            'দুঃখিত, অর্ডার করার ৩ ঘণ্টা পর এটি আর বাতিল করা যাবে না। (Sorry, you cannot cancel this order right now after 3 hours.)',
+        });
+        return;
+      }
+
+      const updated = await OrderModel.findByIdAndUpdate(
+        id,
+        { $set: { status: 'cancelled' } },
+        { new: true }
+      ).lean();
+      res.json(updated ? { ...updated, id: String(updated._id) } : null);
+    } catch (err) {
+      console.error('Customer order cancel error:', err);
+      res.status(500).json({ error: 'অর্ডার বাতিল করা যায়নি।' });
+    }
+  });
+
   // Order Creation (requires logged-in customer, server-verified pricing!)
   app.post('/api/orders', requireCustomer, async (req: CustomerAuthenticatedRequest, res) => {
     if (!requireDb(req, res)) return;
@@ -401,11 +526,22 @@ export function createApp() {
 
       for (const entry of rawItems) {
         const pid = asString(entry?.productId);
+        const code = asString(entry?.code);
+        const nameBn = asString(entry?.nameBn);
         const qty = Math.max(1, Math.min(50, Math.floor(asNumber(entry?.quantity, 1))));
         const size = asString(entry?.size, 'ফ্রি সাইজ');
         const color = asString(entry?.color, '');
-        if (!pid || !mongoose.Types.ObjectId.isValid(pid)) continue;
-        const dbProduct = await ProductModel.findById(pid).lean();
+
+        let dbProduct = null;
+        if (pid && mongoose.Types.ObjectId.isValid(pid)) {
+          dbProduct = await ProductModel.findById(pid).lean();
+        }
+        if (!dbProduct && code) {
+          dbProduct = await ProductModel.findOne({ code }).lean();
+        }
+        if (!dbProduct && nameBn) {
+          dbProduct = await ProductModel.findOne({ nameBn }).lean();
+        }
         if (!dbProduct) continue;
 
         subtotal += dbProduct.price * qty;
