@@ -178,6 +178,44 @@ export default function App() {
     }
   }, [wishlistIds]);
 
+  // Automatically remove deleted products from cart & wishlist, and sync latest DB product details
+  useEffect(() => {
+    if (storeLoading) return;
+    setCart((prev) => {
+      if (prev.length === 0) return prev;
+      const next: CartItem[] = [];
+      let changed = false;
+      for (const item of prev) {
+        const live = products.find(
+          (p) => p.id === item.product.id || p.code === item.product.code
+        );
+        if (!live) {
+          changed = true;
+          continue;
+        }
+        const qty = Math.min(live.stockCount > 0 ? live.stockCount : item.quantity, item.quantity);
+        if (
+          live.id !== item.product.id ||
+          live.price !== item.product.price ||
+          live.nameBn !== item.product.nameBn ||
+          live.image !== item.product.image ||
+          qty !== item.quantity
+        ) {
+          changed = true;
+        }
+        next.push({ ...item, product: live, quantity: qty });
+      }
+      return changed ? next : prev;
+    });
+
+    setWishlistIds((prev) => {
+      if (prev.length === 0) return prev;
+      const validIds = new Set(products.map((p) => p.id));
+      const next = prev.filter((id) => validIds.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [products, storeLoading]);
+
   const navigate = useCallback(
     (nextRoute: PageRoute) => {
       if (getRouteKey(route) !== getRouteKey(nextRoute)) {
