@@ -38,50 +38,6 @@ export function HeroSection() {
         className="pointer-events-none absolute bottom-12 -left-24 w-[420px] h-[420px] rounded-full bg-[#0A3A2B]/35 blur-3xl"
       />
 
-      {/* Animated Floating Yellow / Gold Bubbles (left, right, up, down) */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        {[
-          { left: '6%', top: '16%', size: 18, dx: 48, dy: -42, dur: 9, delay: 0, op: 0.35 },
-          { left: '16%', top: '68%', size: 28, dx: -36, dy: -56, dur: 11, delay: 0.8, op: 0.28 },
-          { left: '28%', top: '28%', size: 12, dx: 54, dy: 34, dur: 8, delay: 1.5, op: 0.42 },
-          { left: '42%', top: '76%', size: 22, dx: -44, dy: -38, dur: 10, delay: 0.4, op: 0.3 },
-          { left: '52%', top: '14%', size: 14, dx: -52, dy: 46, dur: 9.5, delay: 1.2, op: 0.38 },
-          { left: '64%', top: '58%', size: 32, dx: 40, dy: -48, dur: 12, delay: 0.2, op: 0.22 },
-          { left: '78%', top: '20%', size: 16, dx: -48, dy: 36, dur: 8.5, delay: 1.8, op: 0.4 },
-          { left: '88%', top: '62%', size: 24, dx: -38, dy: -52, dur: 10.5, delay: 0.6, op: 0.3 },
-          { left: '36%', top: '48%', size: 10, dx: 44, dy: -32, dur: 7.5, delay: 2.0, op: 0.45 },
-          { left: '72%', top: '82%', size: 20, dx: -32, dy: -44, dur: 9.2, delay: 1.0, op: 0.32 },
-          { left: '94%', top: '34%', size: 14, dx: -46, dy: 40, dur: 8.8, delay: 1.4, op: 0.36 },
-          { left: '10%', top: '42%', size: 26, dx: 52, dy: 28, dur: 11.5, delay: 0.9, op: 0.24 },
-        ].map((b, i) => (
-          <motion.span
-            key={i}
-            style={{
-              left: b.left,
-              top: b.top,
-              width: b.size,
-              height: b.size,
-              opacity: b.op,
-              background:
-                'radial-gradient(circle at 30% 30%, #FFF6B3 0%, #FACC15 45%, rgba(201,162,94,0.18) 100%)',
-              boxShadow: '0 0 18px rgba(250, 204, 21, 0.35)',
-            }}
-            animate={{
-              x: [0, b.dx, -b.dx * 0.6, b.dx * 0.4, 0],
-              y: [0, b.dy, b.dy * 0.3, -b.dy * 0.7, 0],
-              scale: [1, 1.18, 0.92, 1.12, 1],
-            }}
-            transition={{
-              duration: b.dur,
-              repeat: Infinity,
-              ease: 'easeInOut',
-              delay: b.delay,
-            }}
-            className="absolute rounded-full"
-          />
-        ))}
-      </div>
-
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 lg:pb-16">
         <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
           {/* Left Editorial Column */}
