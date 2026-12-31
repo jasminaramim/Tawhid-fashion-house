@@ -124,6 +124,7 @@ const OrderItemSchema = new Schema(
 const OrderSchema = new Schema(
   {
     orderId: { type: String, required: true, unique: true },
+    customerId: { type: String, default: '', index: true },
     customerName: { type: String, required: true, trim: true },
     phone: { type: String, required: true, trim: true },
     district: { type: String, default: '' },
@@ -189,6 +190,19 @@ const UserSchema = new Schema(
   { timestamps: true }
 );
 
+const CustomerSchema = new Schema(
+  {
+    fullName: { type: String, required: true, trim: true },
+    phone: { type: String, required: true, unique: true, trim: true },
+    email: { type: String, default: '', lowercase: true, trim: true },
+    address: { type: String, required: true, trim: true },
+    photoUrl: { type: String, default: '' },
+    passwordHash: { type: String, required: true },
+    passwordSalt: { type: String, required: true },
+  },
+  { timestamps: true }
+);
+
 export const CompanyInfoModel =
   mongoose.models.CompanyInfo || mongoose.model('CompanyInfo', CompanyInfoSchema);
 export const CategoryModel =
@@ -205,3 +219,5 @@ export const ResellerModel =
   mongoose.models.Reseller || mongoose.model('Reseller', ResellerSchema);
 export const UserModel =
   mongoose.models.User || mongoose.model('User', UserSchema);
+export const CustomerModel =
+  mongoose.models.Customer || mongoose.model('Customer', CustomerSchema);

@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url';
 import {
   CategoryModel,
   CompanyInfoModel,
+  CustomerModel,
   OrderModel,
   ProductModel,
   ResellerModel,
@@ -16,14 +17,17 @@ import {
   VideoReelModel,
 } from './server/models.ts';
 import {
+  createCustomerToken,
   createToken,
   hashPassword,
   requireAdmin,
   requireAuth,
+  requireCustomer,
   sanitizeUrl,
   timingSafeStringEqual,
   verifyPassword,
   type AuthenticatedRequest,
+  type CustomerAuthenticatedRequest,
 } from './server/auth.ts';
 import { seedDatabaseIfEmpty } from './seed/seed.ts';
 
@@ -155,8 +159,166 @@ async function startServer() {
     }
   });
 
-  // Public Order Creation (server-verified pricing!)
-  app.post('/api/orders', async (req, res) => {
+  // ───────── CUSTOMER AUTH (Register / Login / Profile) ─────────
+  app.post('/api/uploads/customer-photo', async (req, res) => {
+    try {
+      const filename = asString(req.body?.filename, 'avatar');
+      const mimeType = asString(req.body?.mimeType).toLowerCase();
+      const dataBase64 = asString(req.body?.dataBase64);
+      const mimeToExt: Record<string, string> = {
+        'image/jpeg': 'jpg',
+        'image/jpg': 'jpg',
+        'image/png': 'png',
+        'image/webp': 'webp',
+      };
+      const ext = mimeToExt[mimeType];
+      if (!ext || !dataBase64) {
+        res.status(400).json({ error: 'সঠিক ছবি (JPG, PNG, WEBP) নির্বাচন করুন।' });
+        return;
+      }
+      const rawBase64 = dataBase64.includes(',') ? dataBase64.split(',').pop() || '' : dataBase64;
+      const buffer = Buffer.from(rawBase64, 'base64');
+      if (!buffer.length || buffer.length > 5 * 1024 * 1024) {
+        res.status(400).json({ error: 'ছবির সাইজ ৫ MB এর কম হতে হবে।' });
+        return;
+      }
+      const safeBase =
+        filename.replace(/\.[^/.]+$/, '').toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 24) ||
+        'avatar';
+      const savedName = `cust-${Date.now()}-${safeBase}.${ext}`;
+      fs.writeFileSync(path.join(uploadsDir, savedName), buffer);
+      res.status(201).json({ url: `/uploads/${savedName}` });
+    } catch (err) {
+      console.error('Customer photo upload error:', err);
+      res.status(500).json({ error: 'ছবি আপলোড করা যায়নি।' });
+    }
+  });
+
+  app.post('/api/customers/register', async (req, res) => {
+    if (!requireDb(req, res)) return;
+    try {
+      const fullName = asString(req.body?.fullName);
+      const phone = asString(req.body?.phone).replace(/[^\d+]/g, '');
+      const email = asString(req.body?.email).toLowerCase();
+      const address = asString(req.body?.address);
+      const photoUrl = sanitizeUrl(asString(req.body?.photoUrl));
+      const password = asString(req.body?.password);
+
+      if (!fullName || !phone || !address || password.length < 6) {
+        res.status(400).json({
+          error: 'নাম, ফোন নম্বর, ঠিকানা এবং পাসওয়ার্ড (সর্বনিম্ন ৬ অক্ষর) আবশ্যক।',
+        });
+        return;
+      }
+
+      const existing = await CustomerModel.findOne({ phone }).lean();
+      if (existing) {
+        res.status(409).json({
+          error: 'এই ফোন নম্বর দিয়ে আগেই একটি অ্যাকাউন্ট খোলা আছে। অনুগ্রহ করে লগইন করুন।',
+        });
+        return;
+      }
+
+      const { salt, hash } = hashPassword(password);
+      const created = await CustomerModel.create({
+        fullName,
+        phone,
+        email,
+        address,
+        photoUrl,
+        passwordHash: hash,
+        passwordSalt: salt,
+      });
+
+      const token = createCustomerToken({
+        customerId: String(created._id),
+        phone: created.phone,
+        fullName: created.fullName,
+      });
+
+      res.status(201).json({
+        token,
+        customer: {
+          id: String(created._id),
+          fullName: created.fullName,
+          phone: created.phone,
+          email: created.email,
+          address: created.address,
+          photoUrl: created.photoUrl,
+        },
+      });
+    } catch (err) {
+      console.error('Customer register error:', err);
+      res.status(500).json({ error: 'অ্যাকাউন্ট তৈরি করা যায়নি। আবার চেষ্টা করুন।' });
+    }
+  });
+
+  app.post('/api/customers/login', async (req, res) => {
+    if (!requireDb(req, res)) return;
+    try {
+      const identifier = asString(req.body?.identifier);
+      const password = asString(req.body?.password);
+      if (!identifier || !password) {
+        res.status(400).json({ error: 'ফোন নম্বর / ইমেইল এবং পাসওয়ার্ড দিন।' });
+        return;
+      }
+      const cleanPhone = identifier.replace(/[^\d+]/g, '');
+      const cleanEmail = identifier.toLowerCase();
+      const customer = await CustomerModel.findOne({
+        $or: [{ phone: cleanPhone || identifier }, { email: cleanEmail }],
+      }).lean();
+
+      if (!customer || !verifyPassword(password, customer.passwordSalt, customer.passwordHash)) {
+        res.status(401).json({ error: 'ভুল ফোন নম্বর/ইমেইল অথবা পাসওয়ার্ড।' });
+        return;
+      }
+
+      const token = createCustomerToken({
+        customerId: String(customer._id),
+        phone: customer.phone,
+        fullName: customer.fullName,
+      });
+
+      res.json({
+        token,
+        customer: {
+          id: String(customer._id),
+          fullName: customer.fullName,
+          phone: customer.phone,
+          email: customer.email,
+          address: customer.address,
+          photoUrl: customer.photoUrl,
+        },
+      });
+    } catch (err) {
+      console.error('Customer login error:', err);
+      res.status(500).json({ error: 'লগইন করা যায়নি। আবার চেষ্টা করুন।' });
+    }
+  });
+
+  app.get('/api/customers/me', requireCustomer, async (req: CustomerAuthenticatedRequest, res) => {
+    if (!requireDb(req, res)) return;
+    const customer = await CustomerModel.findById(req.customer!.customerId)
+      .select('-passwordHash -passwordSalt')
+      .lean();
+    if (!customer) {
+      res.status(404).json({ error: 'Customer not found.' });
+      return;
+    }
+    res.json({
+      customer: {
+        id: String(customer._id),
+        fullName: customer.fullName,
+        phone: customer.phone,
+        email: customer.email,
+        address: customer.address,
+        photoUrl: customer.photoUrl,
+      },
+    });
+  });
+
+  // Order Creation (requires logged-in customer, server-verified pricing!)
+  app.post('/api/orders', requireCustomer, async (req: CustomerAuthenticatedRequest, res) => {
     if (!requireDb(req, res)) return;
     try {
       const customerName = asString(req.body?.customerName);
@@ -236,6 +398,7 @@ async function startServer() {
 
       const created = await OrderModel.create({
         orderId,
+        customerId: req.customer?.customerId || '',
         customerName,
         phone,
         district,
@@ -1021,6 +1184,16 @@ async function startServer() {
     }
     await ResellerModel.findByIdAndDelete(id);
     res.json({ ok: true });
+  });
+
+  // Registered Customers List (Admin)
+  app.get('/api/admin/customers', requireAuth, async (req, res) => {
+    if (!requireDb(req, res)) return;
+    const docs = await CustomerModel.find()
+      .select('-passwordHash -passwordSalt')
+      .sort({ createdAt: -1 })
+      .lean();
+    res.json(docs.map((c) => ({ ...c, id: String(c._id) })));
   });
 
   // Users Management (Admin Role Only, never exposes hashes)

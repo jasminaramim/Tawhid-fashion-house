@@ -5,9 +5,11 @@ import {
   CheckCircle2,
   Copy,
   Lock,
+  LogOut,
   MessageCircle,
   ShieldCheck,
   Upload,
+  User,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import {
@@ -17,6 +19,8 @@ import {
   toBanglaNumber,
 } from '../data/storeData';
 import { useStore } from '../context/StoreContext';
+import { useCustomerAuth } from '../context/CustomerAuthContext';
+import { CustomerAuthPanel } from './CustomerAuthPanel';
 import { SafeImage } from './SafeImage';
 
 interface CheckoutPageProps {
@@ -55,6 +59,7 @@ export function CheckoutPage({
   onBackHome,
 }: CheckoutPageProps) {
   const { company } = useStore();
+  const { customer, token: customerToken, logout: customerLogout } = useCustomerAuth();
   const deliveryZones = company?.deliveryZones?.length
     ? company.deliveryZones
     : [{ id: 'standard', label: 'সারা বাংলাদেশ', charge: 120, eta: '২-৪ দিন' }];
@@ -142,6 +147,13 @@ export function CheckoutPage({
     }
   }, [deliveryZones, zoneId]);
 
+  useEffect(() => {
+    if (!customer) return;
+    if (!customerName) setCustomerName(customer.fullName || '');
+    if (!phone) setPhone(customer.phone || '');
+    if (!address) setAddress(customer.address || '');
+  }, [customer, customerName, phone, address]);
+
   const subtotal = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const totalCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const selectedZone = deliveryZones.find((z) => z.id === zoneId) || deliveryZones[0];
@@ -159,13 +171,20 @@ export function CheckoutPage({
       setError('অনুগ্রহ করে পেমেন্ট Transaction ID (TrxID) লিখুন।');
       return;
     }
+    if (!customer || !customerToken) {
+      setError('অর্ডার করার জন্য অনুগ্রহ করে প্রথমে লগইন বা রেজিস্টার করুন।');
+      return;
+    }
     setError('');
     setSubmitting(true);
 
     try {
       const res = await fetch('/api/orders', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${customerToken}`,
+        },
         body: JSON.stringify({
           customerName: customerName.trim(),
           phone: phone.trim(),
@@ -348,12 +367,49 @@ export function CheckoutPage({
           </div>
         ) : (
           <div className="grid lg:grid-cols-12 gap-8 items-start">
-            {/* Left Customer Delivery Form */}
+            {/* Left: Login/Register gate OR Delivery & Payment Form */}
+            {!customer || !customerToken ? (
+              <div className="lg:col-span-7">
+                <CustomerAuthPanel />
+              </div>
+            ) : (
             <form
               id="full-checkout-form"
               onSubmit={handleSubmit}
               className="lg:col-span-7 bg-white rounded-2xl border border-[#E6DDD0] p-6 sm:p-8 shadow-sm space-y-5"
             >
+              <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-[#FAF7F2] border border-[#C9A25E]/35">
+                <div className="flex items-center gap-3 min-w-0">
+                  {customer.photoUrl ? (
+                    <img
+                      src={customer.photoUrl}
+                      alt={customer.fullName}
+                      className="w-10 h-10 rounded-full object-cover border border-[#C9A25E] shrink-0"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-[#2B0712] text-[#F3E2BE] flex items-center justify-center shrink-0">
+                      <User className="w-4 h-4" />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-semibold text-sm text-[#1D1215] truncate">
+                      {customer.fullName}
+                    </p>
+                    <p className="text-xs text-[#6E5C4E] truncate tabular-nums">
+                      {customer.phone}
+                      {customer.email ? ` · ${customer.email}` : ''}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={customerLogout}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DCCFB9] hover:bg-white text-xs font-medium text-[#7A1530] cursor-pointer shrink-0"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>লগআউট</span>
+                </button>
+              </div>
               <h2 className="font-display text-xl font-bold text-[#1D1215] pb-3 border-b border-[#EFE8DC]">
                 ১. ক্রেতার তথ্য
               </h2>
@@ -652,6 +708,7 @@ export function CheckoutPage({
                 </p>
               )}
             </form>
+            )}
 
             {/* Right Sticky Order Summary */}
             <aside className="lg:col-span-5 lg:sticky lg:top-24 bg-white rounded-2xl border border-[#E6DDD0] p-6 sm:p-7 shadow-sm space-y-5">
@@ -704,18 +761,24 @@ export function CheckoutPage({
                 </div>
               </div>
 
-              <button
-                type="submit"
-                form="full-checkout-form"
-                disabled={submitting}
-                className="w-full py-3.5 px-6 rounded-xl bg-[#07291F] hover:bg-[#0D4232] disabled:opacity-60 text-[#F3E2BE] font-semibold text-base transition-colors cursor-pointer"
-              >
-                {submitting
-                  ? 'অর্ডার সংরক্ষণ হচ্ছে...'
-                  : paymentMethod === 'cod'
-                  ? `অর্ডার কনফার্ম করুন · ${formatBDT(grandTotal)}`
-                  : `${paymentMethod.toUpperCase()} পেমেন্ট তথ্যসহ অর্ডার করুন`}
-              </button>
+              {customer && customerToken ? (
+                <button
+                  type="submit"
+                  form="full-checkout-form"
+                  disabled={submitting}
+                  className="w-full py-3.5 px-6 rounded-xl bg-[#07291F] hover:bg-[#0D4232] disabled:opacity-60 text-[#F3E2BE] font-semibold text-base transition-colors cursor-pointer"
+                >
+                  {submitting
+                    ? 'অর্ডার সংরক্ষণ হচ্ছে...'
+                    : paymentMethod === 'cod'
+                    ? `অর্ডার কনফার্ম করুন · ${formatBDT(grandTotal)}`
+                    : `${paymentMethod.toUpperCase()} পেমেন্ট তথ্যসহ অর্ডার করুন`}
+                </button>
+              ) : (
+                <div className="w-full py-3 px-4 rounded-xl bg-[#FAF7F2] border border-[#C9A25E]/40 text-center text-xs font-semibold text-[#7A1530]">
+                  পেমেন্ট করতে বাম পাশ থেকে লগইন বা রেজিস্টার করুন
+                </div>
+              )}
 
               <p className="text-[11px] text-center text-[#7D6A5B]">
                 অর্ডারটি সরাসরি ডাটাবেইসে সংরক্ষিত হবে এবং WhatsApp-এ পাঠানোর রসিদ তৈরি হবে।

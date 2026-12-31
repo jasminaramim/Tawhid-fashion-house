@@ -116,3 +116,68 @@ export function sanitizeUrl(url: string): string {
     return '';
   }
 }
+
+export interface CustomerAuthPayload {
+  customerId: string;
+  phone: string;
+  fullName: string;
+  scope: 'customer';
+  exp: number;
+}
+
+export interface CustomerAuthenticatedRequest extends Request {
+  customer?: CustomerAuthPayload;
+}
+
+export function createCustomerToken(payload: Omit<CustomerAuthPayload, 'exp' | 'scope'>): string {
+  const fullPayload: CustomerAuthPayload = {
+    ...payload,
+    scope: 'customer',
+    exp: Date.now() + SESSION_TTL_MS,
+  };
+  const body = Buffer.from(JSON.stringify(fullPayload)).toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', getSessionSecret())
+    .update(`cust:${body}`)
+    .digest('base64url');
+  return `${body}.${sig}`;
+}
+
+export function verifyCustomerToken(token: string): CustomerAuthPayload | null {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 2) return null;
+    const [body, sig] = parts;
+    const expectedSig = crypto
+      .createHmac('sha256', getSessionSecret())
+      .update(`cust:${body}`)
+      .digest('base64url');
+    if (!timingSafeStringEqual(sig, expectedSig)) return null;
+    const parsed = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as CustomerAuthPayload;
+    if (!parsed || parsed.scope !== 'customer' || !parsed.customerId) return null;
+    if (typeof parsed.exp !== 'number' || parsed.exp < Date.now()) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function requireCustomer(
+  req: CustomerAuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): void {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    res.status(401).json({ error: 'অর্ডার করার জন্য অনুগ্রহ করে প্রথমে লগইন করুন।' });
+    return;
+  }
+  const token = authHeader.slice(7).trim();
+  const payload = verifyCustomerToken(token);
+  if (!payload) {
+    res.status(401).json({ error: 'সেশন মেয়াদ শেষ হয়েছে, অনুগ্রহ করে আবার লগইন করুন।' });
+    return;
+  }
+  req.customer = payload;
+  next();
+}
