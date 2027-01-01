@@ -104,6 +104,7 @@ interface CustomerRecord {
   email: string;
   address: string;
   photoUrl?: string;
+  role?: 'customer' | 'admin' | 'moderator' | 'editor';
   createdAt?: string;
 }
 
@@ -2042,25 +2043,54 @@ export function AdminDashboard({ onBackToStore, onDataChanged }: AdminDashboardP
                           </div>
                         </div>
 
-                        <div className="pt-2.5 border-t border-[#F0E8DA] flex items-center justify-between gap-2 text-[11px] text-[#7D6A5B]">
-                          <span>
-                            {c.createdAt
-                              ? `যুক্ত: ${new Date(c.createdAt).toLocaleDateString('bn-BD')}`
-                              : 'Customer'}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleDelete(
-                                `/api/admin/customers/${c.id}`,
-                                'কাস্টমার অ্যাকাউন্ট মুছে ফেলা হয়েছে।'
-                              )
-                            }
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#9A1B2E] hover:underline cursor-pointer"
+                        <div className="pt-2.5 border-t border-[#F0E8DA] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7D6A5B]">
+                          <select
+                            value={c.role || 'customer'}
+                            aria-label={`${c.fullName} role`}
+                            onChange={async (e) => {
+                              try {
+                                await apiFetch(`/api/admin/customers/${c.id}`, {
+                                  method: 'PUT',
+                                  body: JSON.stringify({ role: e.target.value }),
+                                });
+                                showNotice(
+                                  `${c.fullName}-এর রোল আপডেট হয়েছে (${e.target.value})!`
+                                );
+                                loadAllAdminData();
+                              } catch (err) {
+                                showNotice(
+                                  err instanceof Error ? err.message : 'Role update failed'
+                                );
+                              }
+                            }}
+                            className="px-2.5 py-1 rounded-lg border border-[#DCCFB9] bg-[#FAF7F2] text-[#2B0712] text-xs font-semibold cursor-pointer"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>মুছুন</span>
-                          </button>
+                            <option value="customer">Customer</option>
+                            <option value="admin">Admin</option>
+                            <option value="moderator">Moderator</option>
+                            <option value="editor">Editor</option>
+                          </select>
+
+                          <div className="flex items-center gap-3">
+                            <span>
+                              {c.createdAt
+                                ? `যুক্ত: ${new Date(c.createdAt).toLocaleDateString('bn-BD')}`
+                                : ''}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleDelete(
+                                  `/api/admin/customers/${c.id}`,
+                                  'কাস্টমার অ্যাকাউন্ট মুছে ফেলা হয়েছে।'
+                                )
+                              }
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-[#9A1B2E] hover:underline cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>মুছুন</span>
+                            </button>
+                          </div>
                         </div>
                       </div>
                     ))}

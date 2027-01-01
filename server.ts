@@ -1381,24 +1381,69 @@ export function createApp() {
       res.status(400).json({ error: 'Invalid customer ID.' });
       return;
     }
+    const existing = await CustomerModel.findById(id).lean();
+    if (!existing) {
+      res.status(404).json({ error: 'Customer not found.' });
+      return;
+    }
     const update: Record<string, unknown> = {};
     if (typeof req.body?.fullName === 'string') update.fullName = asString(req.body.fullName);
     if (typeof req.body?.phone === 'string') update.phone = asString(req.body.phone).replace(/[^\d+]/g, '');
     if (typeof req.body?.email === 'string') update.email = asString(req.body.email).toLowerCase();
     if (typeof req.body?.address === 'string') update.address = asString(req.body.address);
+    const nextRole = typeof req.body?.role === 'string' ? asString(req.body.role).toLowerCase() : '';
+    if (nextRole && ['customer', 'admin', 'moderator', 'editor'].includes(nextRole)) {
+      update.role = nextRole;
+    }
     if (typeof req.body?.password === 'string' && req.body.password.trim().length >= 6) {
       const { salt, hash } = hashPassword(req.body.password.trim());
       update.passwordSalt = salt;
       update.passwordHash = hash;
     }
-    const updated = await CustomerModel.findByIdAndUpdate(id, { $set: update }, { new: true })
-      .select('-passwordHash -passwordSalt')
-      .lean();
+    const updated = await CustomerModel.findByIdAndUpdate(id, { $set: update }, { new: true }).lean();
     if (!updated) {
       res.status(404).json({ error: 'Customer not found.' });
       return;
     }
-    res.json({ ...updated, id: String(updated._id) });
+
+    // Sync promoted/demoted role into staff UserModel so they can log in to /admin with the same password
+    if (nextRole && ['customer', 'admin', 'moderator', 'editor'].includes(nextRole)) {
+      const loginUsername = (updated.email || updated.phone || '').toLowerCase().trim();
+      if (loginUsername) {
+        if (nextRole === 'customer') {
+          await UserModel.updateMany(
+            { $or: [{ username: loginUsername }, { username: updated.phone }, { email: updated.email }] },
+            { $set: { active: false } }
+          );
+        } else {
+          await UserModel.findOneAndUpdate(
+            { username: loginUsername },
+            {
+              $set: {
+                fullName: updated.fullName,
+                email: updated.email || '',
+                role: nextRole,
+                passwordHash: updated.passwordHash,
+                passwordSalt: updated.passwordSalt,
+                active: true,
+              },
+            },
+            { upsert: true }
+          );
+        }
+      }
+    }
+
+    res.json({
+      id: String(updated._id),
+      fullName: updated.fullName,
+      phone: updated.phone,
+      email: updated.email,
+      address: updated.address,
+      photoUrl: updated.photoUrl,
+      role: updated.role || 'customer',
+      createdAt: updated.createdAt,
+    });
   });
 
   app.delete('/api/admin/customers/:id', requireAdmin, async (req, res) => {

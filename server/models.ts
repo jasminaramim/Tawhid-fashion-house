@@ -197,6 +197,11 @@ const CustomerSchema = new Schema(
     email: { type: String, default: '', lowercase: true, trim: true },
     address: { type: String, required: true, trim: true },
     photoUrl: { type: String, default: '' },
+    role: {
+      type: String,
+      enum: ['customer', 'admin', 'moderator', 'editor'],
+      default: 'customer',
+    },
     passwordHash: { type: String, required: true },
     passwordSalt: { type: String, required: true },
   },
