@@ -2128,22 +2128,77 @@ export function AdminDashboard({ onBackToStore, onDataChanged }: AdminDashboardP
                 {users.map((u) => (
                   <div
                     key={u.id}
-                    className="bg-white rounded-xl p-4 border border-[#E5DAC8] flex justify-between items-center gap-3"
+                    className="bg-white rounded-xl p-4 border border-[#E5DAC8] shadow-xs space-y-3"
                   >
-                    <div className="min-w-0">
-                      <p className="font-bold text-sm truncate">{u.fullName}</p>
-                      <p className="text-xs text-[#7D6A5B] truncate">
-                        @{u.username} · <span className="uppercase font-semibold">{u.role}</span>
-                      </p>
-                      {u.email && <p className="text-[11px] text-[#8E7D6C] truncate">{u.email}</p>}
+                    <div className="flex justify-between items-start gap-2">
+                      <div className="min-w-0">
+                        <p className="font-bold text-sm truncate">{u.fullName}</p>
+                        <p className="text-xs text-[#7D6A5B] truncate">@{u.username}</p>
+                        {u.email && <p className="text-[11px] text-[#8E7D6C] truncate">{u.email}</p>}
+                      </div>
+                      <span
+                        className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full shrink-0 ${
+                          u.active
+                            ? 'bg-[#DCFCE7] text-[#166534]'
+                            : 'bg-[#FEE2E2] text-[#991B1B]'
+                        }`}
+                      >
+                        {u.active ? 'Active' : 'Disabled'}
+                      </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(`/api/admin/users/${u.id}`, 'ইউজার মুছে ফেলা হয়েছে।')}
-                      className="p-2 text-[#9A1B2E] hover:bg-[#FDF2F3] rounded cursor-pointer shrink-0"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+
+                    <div className="pt-2.5 border-t border-[#F0E8DA] flex items-center justify-between gap-2">
+                      <select
+                        value={u.role}
+                        aria-label={`${u.username} role`}
+                        onChange={async (e) => {
+                          try {
+                            await apiFetch(`/api/admin/users/${u.id}`, {
+                              method: 'PATCH',
+                              body: JSON.stringify({ role: e.target.value }),
+                            });
+                            showNotice(`${u.fullName}-এর রোল আপডেট হয়েছে (${e.target.value})!`);
+                            loadAllAdminData();
+                          } catch (err) {
+                            showNotice(err instanceof Error ? err.message : 'Role update failed');
+                          }
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg border border-[#DCCFB9] bg-[#FAF7F2] text-xs font-semibold cursor-pointer"
+                      >
+                        <option value="admin">Admin</option>
+                        <option value="moderator">Moderator</option>
+                        <option value="editor">Editor</option>
+                      </select>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await apiFetch(`/api/admin/users/${u.id}`, {
+                                method: 'PATCH',
+                                body: JSON.stringify({ active: !u.active }),
+                              });
+                              showNotice(u.active ? 'ইউজার নিষ্ক্রিয় করা হয়েছে।' : 'ইউজার সক্রিয় করা হয়েছে।');
+                              loadAllAdminData();
+                            } catch (err) {
+                              showNotice(err instanceof Error ? err.message : 'Status update failed');
+                            }
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg border border-[#DCCFB9] hover:bg-[#FAF7F2] text-[11px] font-semibold cursor-pointer"
+                        >
+                          {u.active ? 'Disable' : 'Enable'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(`/api/admin/users/${u.id}`, 'ইউজার মুছে ফেলা হয়েছে।')}
+                          className="p-1.5 text-[#9A1B2E] hover:bg-[#FDF2F3] rounded cursor-pointer shrink-0"
+                          aria-label="ইউজার মুছুন"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 ))}
               </div>
