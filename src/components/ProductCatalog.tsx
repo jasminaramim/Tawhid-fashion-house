@@ -33,6 +33,9 @@ export function ProductCatalog({
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
+
+  const INITIAL_VISIBLE = 16;
 
   const filterTabs = useMemo(
     () => [
@@ -63,6 +66,11 @@ export function ProductCatalog({
     }
     return list;
   }, [activeCategory, products, searchQuery, sortBy]);
+
+  const visibleProducts = useMemo(
+    () => (showAll ? filteredProducts : filteredProducts.slice(0, INITIAL_VISIBLE)),
+    [filteredProducts, showAll]
+  );
 
   const handleAdd = (product: Product) => {
     onQuickAdd(product);
@@ -171,7 +179,7 @@ export function ProductCatalog({
             className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5"
           >
             <AnimatePresence mode="popLayout">
-              {filteredProducts.map((product) => {
+              {visibleProducts.map((product) => {
                 const isWishlisted = wishlistIds.includes(product.id);
                 const isJustAdded = justAddedId === product.id;
 
@@ -298,6 +306,23 @@ export function ProductCatalog({
               })}
             </AnimatePresence>
           </motion.div>
+        )}
+
+        {/* View All / Show Less Toggle */}
+        {filteredProducts.length > INITIAL_VISIBLE && (
+          <div className="mt-10 flex justify-center">
+            <button
+              type="button"
+              onClick={() => setShowAll((prev) => !prev)}
+              className="inline-flex items-center gap-2.5 px-8 py-3.5 rounded-xl bg-[#2B0712] hover:bg-[#470E20] text-[#F8EBCE] border border-[#C9A25E]/40 font-semibold text-sm sm:text-base shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all cursor-pointer"
+            >
+              <span>
+                {showAll
+                  ? 'কম পণ্য দেখুন'
+                  : `সব পণ্য দেখুন (আরও ${toBanglaNumber(filteredProducts.length - INITIAL_VISIBLE)}টি)`}
+              </span>
+            </button>
+          </div>
         )}
       </div>
     </section>
