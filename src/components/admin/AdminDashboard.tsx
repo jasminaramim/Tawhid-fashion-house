@@ -97,6 +97,16 @@ interface UserRecord {
   active: boolean;
 }
 
+interface CustomerRecord {
+  id: string;
+  fullName: string;
+  phone: string;
+  email: string;
+  address: string;
+  photoUrl?: string;
+  createdAt?: string;
+}
+
 interface AdminDashboardProps {
   onBackToStore: () => void;
   onDataChanged: () => Promise<void>;
@@ -345,6 +355,8 @@ export function AdminDashboard({ onBackToStore, onDataChanged }: AdminDashboardP
   const [reels, setReels] = useState<VideoReelItem[]>([]);
   const [testimonials, setTestimonials] = useState<TestimonialItem[]>([]);
   const [users, setUsers] = useState<UserRecord[]>([]);
+  const [customers, setCustomers] = useState<CustomerRecord[]>([]);
+  const [customerSearch, setCustomerSearch] = useState('');
   const [companyForm, setCompanyForm] = useState<Partial<CompanyInfo>>({});
 
   // Create/Edit modals
@@ -513,8 +525,12 @@ export function AdminDashboard({ onBackToStore, onDataChanged }: AdminDashboardP
       setReels(vReels);
       setTestimonials(revs);
       if (user?.role === 'admin') {
-        const usrList = await apiFetch('/api/admin/users').catch(() => []);
+        const [usrList, custList] = await Promise.all([
+          apiFetch('/api/admin/users').catch(() => []),
+          apiFetch('/api/admin/customers').catch(() => []),
+        ]);
         setUsers(usrList);
+        setCustomers(custList);
       }
     } catch (err) {
       showNotice(err instanceof Error ? err.message : 'Failed to load data');
@@ -1949,77 +1965,188 @@ export function AdminDashboard({ onBackToStore, onDataChanged }: AdminDashboardP
           </div>
         )}
 
-        {/* USERS */}
+        {/* USERS (All Customers + Admin/Staff) */}
         {activeTab === 'users' && user.role === 'admin' && (
-          <div className="space-y-6">
-            <h1 className="font-display text-2xl font-bold">ইউজার ও অ্যাডমিন ম্যানেজার</h1>
-            <form
-              onSubmit={handleCreateUser}
-              className="bg-white rounded-xl p-5 border border-[#E5DAC8] grid sm:grid-cols-3 gap-3"
-            >
-              <input
-                required
-                placeholder="Username"
-                value={userForm.username}
-                onChange={(e) => setUserForm({ ...userForm, username: e.target.value })}
-                className="px-3 py-2 rounded-lg border border-[#DCCFB9] text-sm"
-              />
-              <input
-                required
-                placeholder="Full Name"
-                value={userForm.fullName}
-                onChange={(e) => setUserForm({ ...userForm, fullName: e.target.value })}
-                className="px-3 py-2 rounded-lg border border-[#DCCFB9] text-sm"
-              />
-              <input
-                type="email"
-                placeholder="Email"
-                value={userForm.email}
-                onChange={(e) => setUserForm({ ...userForm, email: e.target.value })}
-                className="px-3 py-2 rounded-lg border border-[#DCCFB9] text-sm"
-              />
-              <select
-                value={userForm.role}
-                onChange={(e) => setUserForm({ ...userForm, role: e.target.value })}
-                className="px-3 py-2 rounded-lg border border-[#DCCFB9] text-sm"
-              >
-                <option value="admin">Admin</option>
-                <option value="moderator">Moderator</option>
-                <option value="editor">Editor</option>
-              </select>
-              <input
-                type="password"
-                required
-                minLength={6}
-                placeholder="Password (min 6 chars)"
-                value={userForm.password}
-                onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
-                className="px-3 py-2 rounded-lg border border-[#DCCFB9] text-sm"
-              />
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-lg bg-[#2B0712] text-[#F8EBCE] text-sm font-semibold cursor-pointer"
-              >
-                + নতুন ইউজার যোগ করুন
-              </button>
-            </form>
-
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {users.map((u) => (
-                <div key={u.id} className="bg-white rounded-xl p-4 border border-[#E5DAC8] flex justify-between items-center">
-                  <div>
-                    <p className="font-bold text-sm">{u.fullName}</p>
-                    <p className="text-xs text-[#7D6A5B]">@{u.username} · {u.role}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(`/api/admin/users/${u.id}`, 'ইউজার মুছে ফেলা হয়েছে।')}
-                    className="p-2 text-[#9A1B2E] cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+          <div className="space-y-8">
+            {/* Section 1: Registered Website Customers */}
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h1 className="font-display text-2xl font-bold">
+                    সকল কাস্টমার ও ইউজার ({customers.length + users.length})
+                  </h1>
+                  <p className="text-xs text-[#6E5C4E]">
+                    রেজিস্টার্ড কাস্টমার: {customers.length} জন · অ্যাডমিন/স্টাফ: {users.length} জন
+                  </p>
                 </div>
-              ))}
+                <input
+                  type="text"
+                  value={customerSearch}
+                  onChange={(e) => setCustomerSearch(e.target.value)}
+                  placeholder="নাম, ফোন বা ইমেইল দিয়ে খুঁজুন..."
+                  className="px-3.5 py-2 rounded-lg bg-white border border-[#DCCFB9] text-sm w-full sm:w-64 focus:outline-none focus:border-[#C9A25E]"
+                />
+              </div>
+
+              <h2 className="font-display text-lg font-bold text-[#2B0712]">
+                রেজিস্টার্ড কাস্টমারসমূহ ({customers.length})
+              </h2>
+
+              {customers.length === 0 ? (
+                <p className="bg-white rounded-xl p-6 border border-[#E5DAC8] text-center text-sm text-[#6E5C4E]">
+                  এখনো কোনো কাস্টমার রেজিস্টার করেননি।
+                </p>
+              ) : (
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {customers
+                    .filter((c) => {
+                      const q = customerSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        (c.fullName || '').toLowerCase().includes(q) ||
+                        (c.phone || '').toLowerCase().includes(q) ||
+                        (c.email || '').toLowerCase().includes(q) ||
+                        (c.address || '').toLowerCase().includes(q)
+                      );
+                    })
+                    .map((c) => (
+                      <div
+                        key={c.id}
+                        className="bg-white rounded-xl p-4 border border-[#E5DAC8] shadow-xs flex flex-col justify-between gap-3"
+                      >
+                        <div className="flex items-start gap-3">
+                          {c.photoUrl ? (
+                            <img
+                              src={c.photoUrl}
+                              alt={c.fullName}
+                              className="w-12 h-12 rounded-full object-cover border border-[#C9A25E]/60 shrink-0"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 rounded-full bg-[#2B0712] text-[#F3E2BE] font-display font-bold text-base flex items-center justify-center shrink-0">
+                              {(c.fullName || 'C').trim().charAt(0).toUpperCase()}
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0 text-xs space-y-0.5">
+                            <p className="font-display font-bold text-sm text-[#1D1215] truncate">
+                              {c.fullName}
+                            </p>
+                            <p className="text-[#0A4D38] font-semibold tabular-nums">
+                              <a href={`tel:${c.phone}`} className="hover:underline">
+                                {c.phone}
+                              </a>
+                            </p>
+                            {c.email && (
+                              <p className="text-[#6E5C4E] truncate">{c.email}</p>
+                            )}
+                            <p className="text-[#5A483C] line-clamp-2 pt-0.5">{c.address}</p>
+                          </div>
+                        </div>
+
+                        <div className="pt-2.5 border-t border-[#F0E8DA] flex items-center justify-between gap-2 text-[11px] text-[#7D6A5B]">
+                          <span>
+                            {c.createdAt
+                              ? `যুক্ত: ${new Date(c.createdAt).toLocaleDateString('bn-BD')}`
+                              : 'Customer'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleDelete(
+                                `/api/admin/customers/${c.id}`,
+                                'কাস্টমার অ্যাকাউন্ট মুছে ফেলা হয়েছে।'
+                              )
+                            }
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#9A1B2E] hover:underline cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>মুছুন</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
+
+            {/* Section 2: Admin & Staff Users */}
+            <div className="space-y-4 pt-6 border-t border-[#E5DAC8]">
+              <h2 className="font-display text-lg font-bold text-[#2B0712]">
+                অ্যাডমিন ও স্টাফ ম্যানেজার ({users.length})
+              </h2>
+              <form
+                onSubmit={handleCreateUser}
+                className="bg-white rounded-xl p-5 border border-[#E5DAC8] grid sm:grid-cols-3 gap-3"
+              >
+                <input
+                  required
+                  placeholder="Username"
+                  value={userForm.username}
+                  onChange={(e) => setUserForm({ ...userForm, username: e.target.value })}
+                  className="px-3 py-2 rounded-lg border border-[#DCCFB9] text-sm"
+                />
+                <input
+                  required
+                  placeholder="Full Name"
+                  value={userForm.fullName}
+                  onChange={(e) => setUserForm({ ...userForm, fullName: e.target.value })}
+                  className="px-3 py-2 rounded-lg border border-[#DCCFB9] text-sm"
+                />
+                <input
+                  type="email"
+                  placeholder="Email"
+                  value={userForm.email}
+                  onChange={(e) => setUserForm({ ...userForm, email: e.target.value })}
+                  className="px-3 py-2 rounded-lg border border-[#DCCFB9] text-sm"
+                />
+                <select
+                  value={userForm.role}
+                  onChange={(e) => setUserForm({ ...userForm, role: e.target.value })}
+                  className="px-3 py-2 rounded-lg border border-[#DCCFB9] text-sm"
+                >
+                  <option value="admin">Admin</option>
+                  <option value="moderator">Moderator</option>
+                  <option value="editor">Editor</option>
+                </select>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  placeholder="Password (min 6 chars)"
+                  value={userForm.password}
+                  onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
+                  className="px-3 py-2 rounded-lg border border-[#DCCFB9] text-sm"
+                />
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg bg-[#2B0712] text-[#F8EBCE] text-sm font-semibold cursor-pointer"
+                >
+                  + নতুন স্টাফ যোগ করুন
+                </button>
+              </form>
+
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {users.map((u) => (
+                  <div
+                    key={u.id}
+                    className="bg-white rounded-xl p-4 border border-[#E5DAC8] flex justify-between items-center gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-bold text-sm truncate">{u.fullName}</p>
+                      <p className="text-xs text-[#7D6A5B] truncate">
+                        @{u.username} · <span className="uppercase font-semibold">{u.role}</span>
+                      </p>
+                      {u.email && <p className="text-[11px] text-[#8E7D6C] truncate">{u.email}</p>}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(`/api/admin/users/${u.id}`, 'ইউজার মুছে ফেলা হয়েছে।')}
+                      className="p-2 text-[#9A1B2E] hover:bg-[#FDF2F3] rounded cursor-pointer shrink-0"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}

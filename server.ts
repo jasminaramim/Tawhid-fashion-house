@@ -1364,7 +1364,7 @@ export function createApp() {
     res.json({ ok: true });
   });
 
-  // Registered Customers List (Admin)
+  // Registered Customers List & Management (Admin)
   app.get('/api/admin/customers', requireAuth, async (req, res) => {
     if (!requireDb(req, res)) return;
     const docs = await CustomerModel.find()
@@ -1372,6 +1372,44 @@ export function createApp() {
       .sort({ createdAt: -1 })
       .lean();
     res.json(docs.map((c) => ({ ...c, id: String(c._id) })));
+  });
+
+  app.put('/api/admin/customers/:id', requireAdmin, async (req, res) => {
+    if (!requireDb(req, res)) return;
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      res.status(400).json({ error: 'Invalid customer ID.' });
+      return;
+    }
+    const update: Record<string, unknown> = {};
+    if (typeof req.body?.fullName === 'string') update.fullName = asString(req.body.fullName);
+    if (typeof req.body?.phone === 'string') update.phone = asString(req.body.phone).replace(/[^\d+]/g, '');
+    if (typeof req.body?.email === 'string') update.email = asString(req.body.email).toLowerCase();
+    if (typeof req.body?.address === 'string') update.address = asString(req.body.address);
+    if (typeof req.body?.password === 'string' && req.body.password.trim().length >= 6) {
+      const { salt, hash } = hashPassword(req.body.password.trim());
+      update.passwordSalt = salt;
+      update.passwordHash = hash;
+    }
+    const updated = await CustomerModel.findByIdAndUpdate(id, { $set: update }, { new: true })
+      .select('-passwordHash -passwordSalt')
+      .lean();
+    if (!updated) {
+      res.status(404).json({ error: 'Customer not found.' });
+      return;
+    }
+    res.json({ ...updated, id: String(updated._id) });
+  });
+
+  app.delete('/api/admin/customers/:id', requireAdmin, async (req, res) => {
+    if (!requireDb(req, res)) return;
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      res.status(400).json({ error: 'Invalid customer ID.' });
+      return;
+    }
+    await CustomerModel.findByIdAndDelete(id);
+    res.json({ ok: true });
   });
 
   // Users Management (Admin Role Only, never exposes hashes)
