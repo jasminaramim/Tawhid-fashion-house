@@ -59,8 +59,28 @@
   background: #A98241;
 }
 
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.top-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 32s linear infinite;
+}
+
+.top-marquee-wrap:hover .top-marquee-track {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .gold-shimmer-line {
+  .gold-shimmer-line,
+  .top-marquee-track {
     animation: none;
   }
 }

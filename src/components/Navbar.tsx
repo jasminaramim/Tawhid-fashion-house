@@ -119,6 +119,32 @@ export function Navbar({
           : 'bg-[#160309]/88 backdrop-blur-sm border-b border-white/5'
       }`}
     >
+      {/* Dynamic Top Marquee Bar (Store Name, Location & Contact Info) */}
+      {company && (
+        <div className="top-marquee-wrap h-8 overflow-hidden bg-gradient-to-r from-[#07291F] via-[#1B050B] to-[#07291F] border-b border-[#C9A25E]/25 flex items-center">
+          <div className="top-marquee-track items-center text-[11px] sm:text-xs font-medium text-[#F3E2BE] whitespace-nowrap">
+            {[0, 1].map((dup) => (
+              <div key={dup} className="flex items-center gap-6 px-4" aria-hidden={dup === 1}>
+                <span className="font-semibold text-[#FFF7E8]">✨ {company.nameBn}</span>
+                <span className="text-[#C9A25E]">•</span>
+                <span>📍 {company.locationEn || company.locationBn}</span>
+                <span className="text-[#C9A25E]">•</span>
+                <span className="tabular-nums">
+                  📞 মডারেটর: {company.primaryPhone} (WhatsApp / IMO)
+                </span>
+                <span className="text-[#C9A25E]">•</span>
+                <span className="tabular-nums">
+                  📞 পরিচালক: {company.directorPhone} (WhatsApp / IMO)
+                </span>
+                <span className="text-[#C9A25E]">•</span>
+                <span>✉️ {company.email}</span>
+                <span className="text-[#C9A25E]">•</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 md:h-20 flex items-center justify-between gap-4">
         {/* Zone 1: Brand Wordmark */}
         <button

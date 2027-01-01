@@ -26,7 +26,7 @@ export function HeroSection() {
   return (
     <section
       id="home"
-      className="relative overflow-hidden bg-[#160309] text-[#F8F1E4] pt-24 md:pt-28"
+      className="relative overflow-hidden bg-[#160309] text-[#F8F1E4] pt-32 md:pt-36"
     >
       {/* Subtle luxury silk radial ambient glows */}
       <div
