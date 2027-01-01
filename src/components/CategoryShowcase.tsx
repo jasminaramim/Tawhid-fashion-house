@@ -65,7 +65,7 @@ export function CategoryShowcase({
           </button>
         </div>
 
-        {/* Royal Emerald & Glowing Gold Pedestal Category Cards */}
+        {/* 6 Royal Emerald & Gold Category Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-5">
           {categories.map((cat, idx) => {
             const isSelected = activeCategory === cat.key;
@@ -79,58 +79,32 @@ export function CategoryShowcase({
                 viewport={{ once: true, amount: 0.2 }}
                 transition={{ duration: 0.5, delay: idx * 0.06, ease: [0.16, 1, 0.3, 1] }}
                 whileHover={{ y: -6 }}
-                className={`group relative flex flex-col text-left rounded-[22px] overflow-hidden transition-all duration-300 cursor-pointer bg-gradient-to-b from-[#043624] via-[#062E20] to-[#031F16] border shadow-xl shadow-black/45 ${
+                className={`group relative flex flex-col text-left rounded-xl overflow-hidden transition-all duration-300 cursor-pointer bg-[#093125] border ${
                   isSelected
-                    ? 'border-[#F3DFAB] ring-2 ring-[#E4C993]/50'
-                    : 'border-[#C9A25E]/45 hover:border-[#F3DFAB]'
+                    ? 'border-[#E4C993] ring-1 ring-[#E4C993]/60'
+                    : 'border-[#C9A25E]/25 hover:border-[#E4C993]/75'
                 }`}
               >
-                {/* Top warm gold spotlight glow */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 w-28 h-12 rounded-full bg-[#E9C97B]/35 blur-2xl z-10"
-                />
-
-                {/* Image Stage */}
-                <div className="relative w-full aspect-[4/4.3] overflow-hidden bg-gradient-to-b from-[#053524] to-[#031E15] p-1.5 pb-0">
-                  <div className="relative w-full h-full rounded-t-[16px] overflow-hidden border-t border-x border-[#E4C993]/30">
-                    <SafeImage
-                      src={cat.image}
-                      alt={`${cat.titleBn} - ${cat.titleEn}`}
-                      className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#04241A]/90 to-transparent"
-                    />
-                  </div>
+                <div className="relative w-full aspect-[3/4] overflow-hidden bg-[#041A13]">
+                  <SafeImage
+                    src={cat.image}
+                    alt={`${cat.titleBn} - ${cat.titleEn}`}
+                    className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#041812] via-transparent to-transparent opacity-80" />
                 </div>
 
-                {/* Golden Glowing Pedestal Rim */}
-                <div className="relative h-2.5 mx-2 -mt-1 rounded-t-full bg-gradient-to-b from-[#175A41] to-[#063223] border-t border-[#F4DF9F]/80 shadow-[0_-2px_12px_rgba(244,223,159,0.55)] z-10" />
-
-                {/* Bottom Glassy Emerald Caption Panel */}
-                <div className="relative z-20 rounded-t-[16px] bg-gradient-to-b from-[#0B5A3E] via-[#07422D] to-[#04291C] border-t border-[#E4C993]/45 px-3.5 py-3 flex items-center justify-between gap-2 shadow-[inset_0_1px_0_rgba(255,244,205,0.28)]">
-                  <div className="min-w-0">
-                    <h3 className="font-display text-sm sm:text-base font-bold text-[#FFF9EE] group-hover:text-[#F3DFAB] transition-colors truncate leading-tight">
+                <div className="p-3.5 sm:p-4 flex flex-col gap-0.5 border-t border-[#C9A25E]/20">
+                  <div className="flex items-center justify-between gap-1">
+                    <h3 className="font-display text-base sm:text-lg font-bold text-[#FFF9EE] group-hover:text-[#E4C993] transition-colors truncate">
                       {cat.titleBn}
                     </h3>
-                    <p className="text-[10px] sm:text-[11px] text-[#C8DFD4] truncate mt-0.5">
-                      {cat.subtitleBn}
-                    </p>
+                    <ArrowUpRight className="w-3.5 h-3.5 text-[#C9A25E] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </div>
-
-                  {/* Circular Gold Arrow Button */}
-                  <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/10 group-hover:bg-[#E4C993] border border-[#E4C993]/40 flex items-center justify-center shrink-0 transition-all duration-200">
-                    <ArrowUpRight className="w-3.5 h-3.5 text-[#E4C993] group-hover:text-[#06241B] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  <span className="text-xs text-[#C7B99D] truncate">
+                    {cat.subtitleBn}
                   </span>
                 </div>
-
-                {/* Bottom subtle gold sheen */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute bottom-0 inset-x-4 h-px bg-gradient-to-r from-transparent via-[#F3DFAB]/55 to-transparent"
-                />
               </motion.button>
             );
           })}
