@@ -1127,17 +1127,6 @@ export function AdminDashboard({ onBackToStore, onDataChanged }: AdminDashboardP
                   <RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} />
                   <span>রিফ্রেশ</span>
                 </button>
-                {user.role === 'admin' && (
-                  <button
-                    type="button"
-                    onClick={() => handleSeedDatabase(false)}
-                    disabled={busy}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#07291F] text-[#F3E2BE] text-sm font-semibold hover:bg-[#0D4232] cursor-pointer"
-                  >
-                    <Database className="w-4 h-4" />
-                    <span>ডেমো ডেটা MongoDB-তে পুশ করুন</span>
-                  </button>
-                )}
               </div>
             </div>
 
