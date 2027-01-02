@@ -66,10 +66,33 @@ export function CustomerAuthPanel() {
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    const idTrimmed = identifier.trim();
     try {
-      await login(identifier.trim(), loginPassword);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'লগইন করা যায়নি।');
+      await login(idTrimmed, loginPassword);
+    } catch (customerErr) {
+      // If not a customer account, also allow admin/staff credentials to sign in straight to /admin
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: idTrimmed, password: loginPassword }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.token && data.user) {
+          try {
+            localStorage.setItem('tawhid_admin_token_v1', data.token);
+            localStorage.setItem('tawhid_admin_user_v1', JSON.stringify(data.user));
+          } catch {
+            // ignore storage errors
+          }
+          window.history.pushState({}, '', '/admin');
+          window.dispatchEvent(new PopStateEvent('popstate'));
+          return;
+        }
+      } catch {
+        // fall through to show original customer error
+      }
+      setError(customerErr instanceof Error ? customerErr.message : 'লগইন করা যায়নি।');
     }
   };
 

@@ -22,6 +22,9 @@ export interface CompanyInfo {
   whatsappModerator: string;
   directorPhone: string;
   whatsappDirector: string;
+  bkashNumber?: string;
+  nagadNumber?: string;
+  rocketNumber?: string;
   locationBn: string;
   locationEn: string;
   messengerName: string;

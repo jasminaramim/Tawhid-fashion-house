@@ -96,12 +96,17 @@ export function CheckoutPage({
   const [submitting, setSubmitting] = useState(false);
   const [receipt, setReceipt] = useState<OrderReceipt | null>(null);
 
-  const paymentNumber = company?.primaryPhone || '01853-766006';
-  const paymentNumberClean = paymentNumber.replace(/[^\d]/g, '') || '01853766006';
+  const getMethodNumber = (m: PaymentMethod): string => {
+    const fallback = company?.primaryPhone || '';
+    if (m === 'bkash') return (company?.bkashNumber ?? fallback).trim();
+    if (m === 'nagad') return (company?.nagadNumber ?? fallback).trim();
+    if (m === 'rocket') return (company?.rocketNumber ?? fallback).trim();
+    return '';
+  };
 
-  const handleCopyNumber = async () => {
+  const handleCopyNumber = async (num: string) => {
     try {
-      await navigator.clipboard.writeText(paymentNumberClean);
+      await navigator.clipboard.writeText(num.replace(/[^\d+]/g, ''));
       setCopiedNumber(true);
       window.setTimeout(() => setCopiedNumber(false), 1800);
     } catch {
@@ -653,7 +658,10 @@ export function CheckoutPage({
                       numberColor: 'text-[#74267B]',
                     },
                   ]
-                ).map((method) => {
+                )
+                  .map((m) => ({ ...m, num: getMethodNumber(m.id) }))
+                  .filter((m) => Boolean(m.num))
+                  .map((method) => {
                   const active = paymentMethod === method.id;
                   return (
                     <div
@@ -700,10 +708,10 @@ export function CheckoutPage({
                             </div>
                             <button
                               type="button"
-                              onClick={handleCopyNumber}
+                              onClick={() => handleCopyNumber(method.num)}
                               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-[#E2D8C7] hover:border-[#C9A25E] text-sm font-bold tabular-nums cursor-pointer shadow-xs"
                             >
-                              <span className={method.numberColor}>{paymentNumber}</span>
+                              <span className={method.numberColor}>{method.num}</span>
                               {copiedNumber ? (
                                 <Check className="w-4 h-4 text-[#0A4D38]" />
                               ) : (
@@ -714,7 +722,7 @@ export function CheckoutPage({
 
                           <ol className="text-xs text-[#4C3A30] bg-white/85 rounded-lg border border-black/5 p-3 space-y-1 list-decimal list-inside">
                             <li>আপনার {method.title} অ্যাপ খুলুন এবং <strong>Send Money</strong> সিলেক্ট করুন।</li>
-                            <li>প্রাপক নম্বর হিসেবে <strong className="tabular-nums">{paymentNumber}</strong> দিন।</li>
+                            <li>প্রাপক নম্বর হিসেবে <strong className="tabular-nums">{method.num}</strong> দিন।</li>
                             <li>টাকার পরিমাণ দিন <strong className="tabular-nums">{formatBDT(grandTotal)}</strong> এবং পিন দিয়ে নিশ্চিত করুন।</li>
                             <li>পেমেন্ট সফল হলে <strong>Transaction ID (TrxID)</strong> কপি করে নিচে বসান ও স্ক্রিনশট আপলোড করুন।</li>
                           </ol>

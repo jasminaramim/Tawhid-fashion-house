@@ -1023,9 +1023,8 @@ export function AdminDashboard({ onBackToStore, onDataChanged }: AdminDashboardP
 
       {/* Sidebar (Slide-over drawer on mobile, sticky left rail on desktop) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[82vw] bg-[#160309] text-[#F5E6C8] flex flex-col border-r border-[#C9A25E]/25 shadow-2xl transform transition-transform duration-300 ease-out lg:static lg:translate-x-0 lg:w-64 lg:shadow-none lg:shrink-0 lg:sticky lg:top-0 lg:h-screen ${
-          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[82vw] bg-[#160309] text-[#F5E6C8] flex flex-col border-r border-[#C9A25E]/25 shadow-2xl transform transition-transform duration-300 ease-out lg:static lg:translate-x-0 lg:w-64 lg:shadow-none lg:shrink-0 lg:sticky lg:top-0 lg:h-screen ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
       >
         <div className="p-5 border-b border-[#C9A25E]/20 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -1063,11 +1062,10 @@ export function AdminDashboard({ onBackToStore, onDataChanged }: AdminDashboardP
                   setActiveTab(item.key);
                   setMobileMenuOpen(false);
                 }}
-                className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-[#C9A25E] text-[#1A040B] font-semibold'
-                    : 'text-[#DFD0B7] hover:bg-white/10'
-                }`}
+                className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${active
+                  ? 'bg-[#C9A25E] text-[#1A040B] font-semibold'
+                  : 'text-[#DFD0B7] hover:bg-white/10'
+                  }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
                 <span>{item.label}</span>
@@ -1244,11 +1242,10 @@ export function AdminDashboard({ onBackToStore, onDataChanged }: AdminDashboardP
                         className="w-full h-full object-cover object-top"
                       />
                       <span
-                        className={`absolute top-1.5 right-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full tabular-nums shadow-xs ${
-                          p.stockCount > 0
-                            ? 'bg-[#E9F5F0]/95 text-[#0A4D38]'
-                            : 'bg-[#FEE2E2]/95 text-[#991B1B]'
-                        }`}
+                        className={`absolute top-1.5 right-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full tabular-nums shadow-xs ${p.stockCount > 0
+                          ? 'bg-[#E9F5F0]/95 text-[#0A4D38]'
+                          : 'bg-[#FEE2E2]/95 text-[#991B1B]'
+                          }`}
                       >
                         স্টক: {p.stockCount}
                       </span>
@@ -1408,11 +1405,10 @@ export function AdminDashboard({ onBackToStore, onDataChanged }: AdminDashboardP
               {categories.map((cat) => (
                 <div
                   key={cat.id}
-                  className={`bg-white rounded-xl overflow-hidden border transition-colors flex flex-col justify-between ${
-                    editingCategoryId === cat.id
-                      ? 'border-[#C9A25E] ring-2 ring-[#C9A25E]/30'
-                      : 'border-[#E5DAC8]'
-                  }`}
+                  className={`bg-white rounded-xl overflow-hidden border transition-colors flex flex-col justify-between ${editingCategoryId === cat.id
+                    ? 'border-[#C9A25E] ring-2 ring-[#C9A25E]/30'
+                    : 'border-[#E5DAC8]'
+                    }`}
                 >
                   <div className="aspect-square sm:aspect-[4/3] bg-[#F2ECE1] overflow-hidden">
                     <img src={cat.image} alt={cat.titleBn} className="w-full h-full object-cover" />
@@ -1467,11 +1463,10 @@ export function AdminDashboard({ onBackToStore, onDataChanged }: AdminDashboardP
                     key={f.key}
                     type="button"
                     onClick={() => setOrderFilter(f.key)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${
-                      orderFilter === f.key
-                        ? 'bg-[#2B0712] text-[#F8EBCE] border-[#2B0712]'
-                        : 'bg-white text-[#5A483C] border-[#DCCFB9] hover:border-[#C9A25E]'
-                    }`}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${orderFilter === f.key
+                      ? 'bg-[#2B0712] text-[#F8EBCE] border-[#2B0712]'
+                      : 'bg-white text-[#5A483C] border-[#DCCFB9] hover:border-[#C9A25E]'
+                      }`}
                   >
                     {f.label}
                   </button>
@@ -1520,26 +1515,24 @@ export function AdminDashboard({ onBackToStore, onDataChanged }: AdminDashboardP
                                 ({ord.phone})
                               </span>
                               <span
-                                className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                                  method === 'BKASH'
-                                    ? 'bg-[#FCE7F1] text-[#C81062]'
-                                    : method === 'NAGAD'
+                                className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${method === 'BKASH'
+                                  ? 'bg-[#FCE7F1] text-[#C81062]'
+                                  : method === 'NAGAD'
                                     ? 'bg-[#FFF0E5] text-[#C75206]'
                                     : method === 'ROCKET'
-                                    ? 'bg-[#F3E8FB] text-[#74267B]'
-                                    : 'bg-[#E3F4EE] text-[#0A4D38]'
-                                }`}
+                                      ? 'bg-[#F3E8FB] text-[#74267B]'
+                                      : 'bg-[#E3F4EE] text-[#0A4D38]'
+                                  }`}
                               >
                                 {method}
                               </span>
                               <span
-                                className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                                  payStatus === 'approved'
-                                    ? 'bg-[#DCFCE7] text-[#166534]'
-                                    : payStatus === 'rejected'
+                                className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${payStatus === 'approved'
+                                  ? 'bg-[#DCFCE7] text-[#166534]'
+                                  : payStatus === 'rejected'
                                     ? 'bg-[#FEE2E2] text-[#991B1B]'
                                     : 'bg-[#FEF3C7] text-[#92400E]'
-                                }`}
+                                  }`}
                               >
                                 Pay: {payStatus}
                               </span>
@@ -1757,6 +1750,54 @@ export function AdminDashboard({ onBackToStore, onDataChanged }: AdminDashboardP
                   />
                 </div>
               ))}
+
+              {/* Dedicated bKash / Nagad / Rocket Payment Numbers Manager */}
+              <div className="sm:col-span-2 rounded-xl bg-[#FAF7F2] border border-[#C9A25E]/40 p-4 sm:p-5 space-y-3">
+                <div>
+                  <h2 className="font-display text-base font-bold text-[#2B0712]">
+                    পেমেন্ট নম্বর (bKash / Nagad / Rocket)
+                  </h2>
+                  <p className="text-xs text-[#6E5C4E]">
+                    চেকআউট পেজে এই নম্বরগুলো দেখাবে। কোনো নম্বর ডিলিট/খালি করে সেভ করলে সেই পেমেন্ট মাধ্যমটি চেকআউট থেকে হাইড হয়ে যাবে।
+                  </p>
+                </div>
+                <div className="grid sm:grid-cols-3 gap-3">
+                  {(
+                    [
+                      { key: 'bkashNumber' as const, label: 'bKash নম্বর', color: 'text-[#C81062]' },
+                      { key: 'nagadNumber' as const, label: 'Nagad নম্বর', color: 'text-[#C75206]' },
+                      { key: 'rocketNumber' as const, label: 'Rocket নম্বর', color: 'text-[#74267B]' },
+                    ]
+                  ).map((item) => (
+                    <div key={item.key} className="space-y-1">
+                      <label className={`block text-xs font-bold ${item.color}`}>
+                        {item.label}
+                      </label>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          placeholder="01XXXXXXXXX"
+                          value={String(companyForm[item.key] ?? '')}
+                          onChange={(e) =>
+                            setCompanyForm({ ...companyForm, [item.key]: e.target.value })
+                          }
+                          className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-white border border-[#DCCFB9] text-sm tabular-nums"
+                        />
+                        <button
+                          type="button"
+                          title={`${item.label} মুছুন`}
+                          aria-label={`${item.label} মুছুন`}
+                          onClick={() => setCompanyForm({ ...companyForm, [item.key]: '' })}
+                          className="p-2 rounded-lg border border-[#F0BFC5] bg-white hover:bg-[#FDF2F3] text-[#9A1B2E] cursor-pointer shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
               {(
                 [
                   ['logoFull', 'Full Logo (ছবি আপলোড বা URL)'],
@@ -1861,11 +1902,10 @@ export function AdminDashboard({ onBackToStore, onDataChanged }: AdminDashboardP
               {reels.map((reel) => (
                 <div
                   key={reel.id}
-                  className={`bg-white rounded-xl overflow-hidden border transition-colors ${
-                    editingReelId === reel.id
-                      ? 'border-[#C9A25E] ring-2 ring-[#C9A25E]/30'
-                      : 'border-[#E5DAC8]'
-                  }`}
+                  className={`bg-white rounded-xl overflow-hidden border transition-colors ${editingReelId === reel.id
+                    ? 'border-[#C9A25E] ring-2 ring-[#C9A25E]/30'
+                    : 'border-[#E5DAC8]'
+                    }`}
                 >
                   <div className="relative">
                     {reel.videoUrl ? (
@@ -2167,11 +2207,10 @@ export function AdminDashboard({ onBackToStore, onDataChanged }: AdminDashboardP
                         {u.email && <p className="text-[11px] text-[#8E7D6C] truncate">{u.email}</p>}
                       </div>
                       <span
-                        className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full shrink-0 ${
-                          u.active
-                            ? 'bg-[#DCFCE7] text-[#166534]'
-                            : 'bg-[#FEE2E2] text-[#991B1B]'
-                        }`}
+                        className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full shrink-0 ${u.active
+                          ? 'bg-[#DCFCE7] text-[#166534]'
+                          : 'bg-[#FEE2E2] text-[#991B1B]'
+                          }`}
                       >
                         {u.active ? 'Active' : 'Disabled'}
                       </span>
@@ -2277,26 +2316,24 @@ export function AdminDashboard({ onBackToStore, onDataChanged }: AdminDashboardP
                       অর্ডার #{selectedOrder.orderId}
                     </h3>
                     <span
-                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                        method === 'BKASH'
-                          ? 'bg-[#E2136E] text-white'
-                          : method === 'NAGAD'
+                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${method === 'BKASH'
+                        ? 'bg-[#E2136E] text-white'
+                        : method === 'NAGAD'
                           ? 'bg-[#EC6408] text-white'
                           : method === 'ROCKET'
-                          ? 'bg-[#8C3494] text-white'
-                          : 'bg-[#0A4D38] text-white'
-                      }`}
+                            ? 'bg-[#8C3494] text-white'
+                            : 'bg-[#0A4D38] text-white'
+                        }`}
                     >
                       {method}
                     </span>
                     <span
-                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                        payStatus === 'approved'
-                          ? 'bg-[#DCFCE7] text-[#166534]'
-                          : payStatus === 'rejected'
+                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${payStatus === 'approved'
+                        ? 'bg-[#DCFCE7] text-[#166534]'
+                        : payStatus === 'rejected'
                           ? 'bg-[#FEE2E2] text-[#991B1B]'
                           : 'bg-[#FEF3C7] text-[#92400E]'
-                      }`}
+                        }`}
                     >
                       Pay: {payStatus}
                     </span>
