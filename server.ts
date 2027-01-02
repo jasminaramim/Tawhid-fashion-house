@@ -36,6 +36,33 @@ dotenv.config();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
+const SERVER_LOG_FILE = path.join(__dirname, 'server.log');
+
+function writeServerLog(level: 'INFO' | 'WARN' | 'ERROR', message: string, err?: unknown) {
+  const ts = new Date().toISOString();
+  const detail =
+    err instanceof Error ? `\n${err.stack || err.message}` : err ? `\n${String(err)}` : '';
+  const line = `[${ts}] [${level}] ${message}${detail}\n`;
+  if (level === 'ERROR') console.error(line.trim());
+  else if (level === 'WARN') console.warn(line.trim());
+  else console.log(line.trim());
+  if (!process.env.VERCEL) {
+    try {
+      fs.appendFileSync(SERVER_LOG_FILE, line, 'utf8');
+    } catch {
+      // ignore log file write errors
+    }
+  }
+}
+
+if (!process.env.VERCEL) {
+  process.on('uncaughtException', (err) => {
+    writeServerLog('ERROR', 'Uncaught exception', err);
+  });
+  process.on('unhandledRejection', (reason) => {
+    writeServerLog('ERROR', 'Unhandled promise rejection', reason);
+  });
+}
 
 let dbStatus: 'connecting' | 'connected' | 'missing_uri' | 'error' = 'connecting';
 let dbErrorMessage = '';
@@ -74,16 +101,16 @@ export async function connectMongoDB() {
       });
       dbStatus = 'connected';
       dbErrorMessage = '';
-      console.log('[DB] Connected to MongoDB successfully.');
+      writeServerLog('INFO', 'Connected to MongoDB successfully.');
       if (!seededOnce) {
         seededOnce = true;
         const seedResult = await seedDatabaseIfEmpty(false);
-        console.log('[DB] Initial seed check:', seedResult);
+        writeServerLog('INFO', `Initial seed check: ${JSON.stringify(seedResult)}`);
       }
     } catch (err) {
       dbStatus = 'error';
       dbErrorMessage = err instanceof Error ? err.message : 'Unable to connect to MongoDB.';
-      console.error('[DB] MongoDB connection error:', dbErrorMessage);
+      writeServerLog('ERROR', `MongoDB connection error: ${dbErrorMessage}`, err);
     } finally {
       connectPromise = null;
     }
@@ -1555,10 +1582,17 @@ const app = createApp();
 export default app;
 
 async function startServer() {
+  writeServerLog(
+    'INFO',
+    `Booting server.ts | NODE_ENV=${process.env.NODE_ENV || 'unset'} | PORT=${PORT} | MONGODB_URI_SET=${Boolean(
+      process.env.MONGODB_URI?.trim()
+    )}`
+  );
   await connectMongoDB();
 
   // ───────── VITE MIDDLEWARE (DEV) / STATIC DIST (PROD) ─────────
   const isProd = process.env.NODE_ENV === 'production' && fs.existsSync(path.join(__dirname, 'dist', 'index.html'));
+  writeServerLog('INFO', `Mode: ${isProd ? 'production (static dist)' : 'development (vite middleware)'}`);
 
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
@@ -1574,14 +1608,17 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[Server] Tawhid Fashion House running on http://localhost:${PORT}`);
+  const server = app.listen(PORT, '0.0.0.0', () => {
+    writeServerLog('INFO', `Tawhid Fashion House running on http://0.0.0.0:${PORT}`);
+  });
+  server.on('error', (err) => {
+    writeServerLog('ERROR', `HTTP server listen error on port ${PORT}`, err);
   });
 }
 
 if (!process.env.VERCEL) {
   startServer().catch((err) => {
-    console.error('Fatal server error:', err);
+    writeServerLog('ERROR', 'Fatal server startup error', err);
     process.exit(1);
   });
 }
