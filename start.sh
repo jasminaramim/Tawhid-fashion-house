@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-export PATH="/usr/local/apps/nodejs/bin:$PATH"
+export PATH="/usr/local/apps/nodejs22/bin:$PATH"
 cd "$(dirname "$0")"
 
 echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] [start.sh] Boot starting in $(pwd)" >> server.log 2>&1
